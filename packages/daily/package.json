@@ -1,0 +1,15 @@
+{
+  "name": "@ship/daily",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared pieces for every release: daily seed, streaks, share text, player id, API calls and the shared look.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme.css": "./src/theme.css"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

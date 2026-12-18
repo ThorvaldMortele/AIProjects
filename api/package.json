@@ -1,0 +1,12 @@
+{
+  "name": "@ship/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared backend for every release: plays, scores, leaderboards, retention stats.",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply ship-db --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply ship-db --remote && wrangler deploy",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

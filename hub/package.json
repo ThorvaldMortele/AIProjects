@@ -1,0 +1,17 @@
+{
+  "name": "@ship/hub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Landing page that lists every release. src/releases.json is updated by `npm run new-game`.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && wrangler deploy",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ship/daily": "*"
+  }
+}

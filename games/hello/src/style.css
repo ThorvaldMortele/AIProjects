@@ -1,0 +1,84 @@
+/* Game-specific styles. Shared colors and fonts come from @ship/daily/theme.css. */
+
+header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guesses {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guesses li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.guesses .mono {
+  min-width: 2.5ch;
+  font-weight: 700;
+}
+
+#guess {
+  margin-bottom: 8px;
+}
+
+.result {
+  font-size: 1.15rem;
+  margin-bottom: 8px;
+}
+
+.grid {
+  font-size: 1.5rem;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.board {
+  list-style: none;
+  margin: 10px 0 6px;
+  padding: 0;
+  counter-reset: rank;
+}
+
+.board li {
+  counter-increment: rank;
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.board li::before {
+  content: counter(rank) ".";
+  color: var(--muted);
+  width: 2ch;
+}
+
+.board li span:first-child {
+  flex: 1;
+  margin-left: 8px;
+}
+
+.board li.you {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+footer a {
+  color: var(--muted);
+}

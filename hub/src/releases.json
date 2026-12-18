@@ -1,0 +1,10 @@
+[
+  {
+    "slug": "hello",
+    "title": "Hello",
+    "pitch": "Guess today's number from 1 to 100 in seven tries. Pipeline test.",
+    "kind": "game",
+    "launched": "2026-12-18",
+    "listed": true
+  }
+]

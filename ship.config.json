@@ -1,0 +1,6 @@
+{
+  "name": "Ship-a-thon",
+  "apiUrl": "https://ship-api.soupmangames.workers.dev/",
+  "hubUrl": "https://hub.soupmangames.workers.dev",
+  "urlPattern": "https://{slug}.soupmangames.workers.dev"
+}

@@ -1,0 +1,21 @@
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "ship-api",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"observability": {
+		"enabled": true
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "ship-db",
+			// Run `npx wrangler d1 create ship-db` once and paste the id it prints here.
+			"database_id": "5a4b9019-3a17-4a15-92ab-7ec17fd33bc2",
+			"migrations_dir": "migrations"
+		}
+	]
+	// Secrets (never in this file): `npx wrangler secret put ANTHROPIC_API_KEY`
+	// Custom domain, once you have one:
+	// "routes": [{ "pattern": "api.yourdomain.com", "custom_domain": true }]
+}

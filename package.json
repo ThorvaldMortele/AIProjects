@@ -1,0 +1,29 @@
+{
+  "name": "aiprojects",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "games/*",
+    "api",
+    "hub"
+  ],
+  "scripts": {
+    "new-game": "node scripts/new-game.mjs",
+    "dev:api": "npm run dev -w api",
+    "dev:hub": "npm run dev -w hub",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
