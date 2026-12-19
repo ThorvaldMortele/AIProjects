@@ -10,7 +10,7 @@ Every release shares one package, one backend, one look and one deploy path.
 | `games/<slug>/` | One release each, game or tool. Vite + TypeScript, no framework. Deployed as its own Worker (static assets) at `<slug>.<domain>`. |
 | `packages/daily/` | `@ship/daily`: `setup()`, seeded RNG, streaks, share text, player id, API client, `theme.css`. |
 | `api/` | The only backend: one Worker + D1 (`plays`, `submissions`). Routes are listed at the top of `api/src/index.ts`. |
-| `hub/` | Landing page listing every release from `hub/src/releases.json`. |
+| `hub/` | Landing page listing every release from `hub/src/releases.json`. Unlisted ones show in a "Private" section only in browsers that opened the hub once with `?private=1` (`?private=0` hides them). |
 | `scripts/new-game.mjs` | Creates `games/<slug>` from `scripts/templates/` and lists it on the hub. |
 | `scripts/deploy.mjs` | Deploys what changed. Run by `.github/workflows/deploy.yml` on every push to `master`. |
 | `ship.config.json` | Collection name, `apiUrl`, `hubUrl`, `urlPattern`. The only place URLs live. |

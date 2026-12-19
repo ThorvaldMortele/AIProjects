@@ -1,6 +1,6 @@
 import "@ship/daily/theme.css";
 import "./style.css";
-import { addDays, config, configureApi, dayKey, ping, releaseUrl } from "@ship/daily";
+import { addDays, config, configureApi, dayKey, ping, readJson, releaseUrl, writeJson } from "@ship/daily";
 import releasesJson from "./releases.json";
 
 interface Release {
@@ -12,9 +12,26 @@ interface Release {
   listed: boolean;
 }
 
-const releases = (releasesJson as Release[]).filter((r) => r.listed);
 // Newest first, so the latest drop is on top.
-releases.sort((a, b) => b.launched.localeCompare(a.launched) || a.title.localeCompare(b.title));
+const all = [...(releasesJson as Release[])].sort(
+  (a, b) => b.launched.localeCompare(a.launched) || a.title.localeCompare(b.title),
+);
+const releases = all.filter((r) => r.listed);
+
+/**
+ * Unlisted releases (private stream tools, experiments) show in a "Private" section only in
+ * browsers where the hub was opened once with ?private=1. ?private=0 hides them again.
+ * This hides them from visitors; it is not access control.
+ */
+const PRIVATE_KEY = "ship:hub:private";
+const params = new URLSearchParams(location.search);
+if (params.has("private")) {
+  writeJson(PRIVATE_KEY, params.get("private") === "1");
+  // Drop the switch from the address bar so it doesn't end up in a shared link.
+  params.delete("private");
+  history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
+}
+const unlisted = readJson<boolean>(PRIVATE_KEY, false) ? all.filter((r) => !r.listed) : [];
 
 configureApi({ apiUrl: config.apiUrl, game: "hub" });
 void ping("play");
@@ -54,7 +71,9 @@ app.innerHTML = `
       ? section("Games", releases.filter((r) => r.kind === "game")) +
         section("Tools", releases.filter((r) => r.kind === "tool"))
       : '<p class="card muted">Nothing here yet. The first releases are on their way.</p>'
-  }`;
+  }
+  ${section("Private", unlisted)}
+  ${unlisted.length ? '<p class="muted small">Private releases show only in this browser. Open the hub with <span class="mono">?private=0</span> to hide them.</p>' : ""}`;
 
 function esc(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
