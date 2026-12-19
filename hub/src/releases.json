@@ -6,5 +6,13 @@
     "kind": "game",
     "launched": "2026-12-18",
     "listed": true
+  },
+  {
+    "slug": "geoguessr-overlay",
+    "title": "GeoGuessr Team Duels Overlay",
+    "pitch": "Stream overlay: your ranked team duels rating change this session.",
+    "kind": "tool",
+    "launched": "2026-12-19",
+    "listed": false
   }
 ]

@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:api"],
+      "port": 8787
+    },
+    {
+      "name": "geoguessr-overlay",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "games/GeoguessrOverlay", "--", "--port", "5173", "--strictPort"],
+      "env": { "VITE_API_URL": "http://127.0.0.1:8787" },
+      "port": 5173
+    }
+  ]
+}

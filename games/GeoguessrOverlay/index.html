@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>GeoGuessr Team Duels Overlay</title>
+    <meta name="description" content="Stream overlay: your ranked team duels rating change this session." />
+    <meta name="theme-color" content="#101216" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="GeoGuessr Team Duels Overlay" />
+    <meta property="og:description" content="Stream overlay: your ranked team duels rating change this session." />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23ffc83d'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle' font-family='system-ui' font-weight='700' fill='%231a1400'%3EG%3C/text%3E%3C/svg%3E" />
+    <!-- Transparent from the first paint, so OBS never flashes the page background. -->
+    <script>
+      if (/^\/overlay\/?$/.test(location.pathname)) {
+        document.documentElement.className = window.top === window ? "overlay" : "overlay framed";
+      }
+    </script>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

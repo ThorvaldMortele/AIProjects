@@ -5,6 +5,7 @@
  *   POST /submit   { game, day, player, score, name?, data? }  -> 204
  *   GET  /board    ?game&day&order=desc|asc&limit=10&player     -> { day, top, total, rank }
  *   GET  /stats    ?game[&from=YYYY-MM-DD]                      -> daily players + day-7 retention
+ *   GET  /geoguessr/team ?a=<userId>[&b=<userId>]               -> ranked team duels snapshot (private overlay only)
  *
  * Bodies are read as text and parsed as JSON, so clients can send
  * text/plain and skip the CORS preflight.
@@ -30,6 +31,8 @@ const PLAYER = /^[A-Za-z0-9-]{8,64}$/;
 const EVENT = /^[a-z][a-z0-9_-]{0,23}$/;
 const MAX_BODY = 4096;
 const MAX_DATA = 2048;
+const GEO_USER = /^[0-9a-f]{24}$/;
+const GEO_TEAMS = "https://www.geoguessr.com/api/v4/ranked-team-duels";
 
 class HttpError extends Error {
   constructor(
@@ -55,6 +58,8 @@ export default {
           return await board(url, env);
         case "GET /stats":
           return await stats(url, env);
+        case "GET /geoguessr/team":
+          return await geoguessrTeam(url);
         case "GET /":
           return json({ ok: true, service: "ship-api" });
         default:
@@ -221,6 +226,83 @@ async function stats(url: URL, env: Env): Promise<Response> {
       rule: "At least 20% of players from the first three days came back within the following week.",
     },
   });
+}
+
+/**
+ * Ranked team duels rating for games/GeoguessrOverlay, a private stream tool
+ * (CLAUDE.md rule 10: never call this from a public release). GeoGuessr sends no
+ * CORS headers, so the overlay can't ask it directly from the browser.
+ *
+ * Fixed upstream URLs, validated ids and a trimmed reply: not a general GeoGuessr proxy.
+ * With only `a`, it follows that player's highest-rated current team.
+ */
+async function geoguessrTeam(url: URL): Promise<Response> {
+  const a = need(url.searchParams.get("a")?.toLowerCase(), GEO_USER, "a");
+  const rawB = url.searchParams.get("b");
+  const b = rawB ? need(rawB.toLowerCase(), GEO_USER, "b") : null;
+  if (b === a) throw new HttpError(400, "a and b must be two different players");
+
+  const upstream = b ? `${GEO_TEAMS}/teams/?userId=${a}&userId=${b}` : `${GEO_TEAMS}/best/${a}`;
+  let res: Response;
+  try {
+    res = await fetch(upstream, {
+      headers: { accept: "application/json", "user-agent": "ship-api/1.0 (private stream overlay)" },
+      signal: AbortSignal.timeout(8000),
+      // Overlays polling the same team share one upstream call.
+      cf: { cacheTtl: 15, cacheEverything: true },
+    });
+  } catch {
+    throw new HttpError(502, "GeoGuessr did not answer");
+  }
+  // 204: these two players have no ranked team together.
+  if (res.status === 204 || res.status === 404) throw new HttpError(404, "no ranked team");
+  if (!res.ok) throw new HttpError(502, `GeoGuessr answered ${res.status}`);
+
+  const body = (await res.json().catch(() => null)) as (GeoTeam & { currentBestTeam?: GeoTeam | null }) | null;
+  const team = b ? body : body?.currentBestTeam;
+  if (!team || typeof team.teamId !== "string") throw new HttpError(404, "no ranked team");
+  return json(trimTeam(team), 200, { "cache-control": "no-store" });
+}
+
+interface GeoTeam {
+  teamId: string;
+  teamName?: unknown;
+  rating?: unknown;
+  divisionName?: unknown;
+  tier?: unknown;
+  gameModeRatings?: Record<string, unknown> | null;
+  latestGames?: unknown;
+  gamesPlayed?: unknown;
+  members?: unknown;
+}
+
+function trimTeam(t: GeoTeam) {
+  const text = (v: unknown) => (typeof v === "string" ? v.slice(0, 64) : null);
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const modes = t.gameModeRatings ?? {};
+  const members = Array.isArray(t.members) ? (t.members as (Record<string, unknown> | null)[]) : [];
+  return {
+    teamId: t.teamId.slice(0, 64),
+    teamName: text(t.teamName),
+    rating: num(t.rating),
+    divisionName: text(t.divisionName),
+    tier: text(t.tier),
+    gameModeRatings: {
+      standardDuels: num(modes.standardDuels),
+      noMoveDuels: num(modes.noMoveDuels),
+      nmpzDuels: num(modes.nmpzDuels),
+    },
+    // Newest first, as GeoGuessr sends it.
+    latestGames: Array.isArray(t.latestGames)
+      ? t.latestGames.filter((g): g is boolean => typeof g === "boolean").slice(0, 10)
+      : [],
+    gamesPlayed: num(t.gamesPlayed),
+    members: members.slice(0, 2).map((m) => ({
+      userId: text(m?.userId),
+      nick: text(m?.nick),
+      countryCode: text(m?.countryCode),
+    })),
+  };
 }
 
 // ---------- helpers ----------

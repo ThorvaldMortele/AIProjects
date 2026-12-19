@@ -1,0 +1,288 @@
+/* Layout only. Colors and fonts come from @ship/daily/theme.css. */
+
+:root {
+  --max-width: 720px;
+}
+
+/* ---------- builder ---------- */
+
+/* `display: flex` on .stack would otherwise beat the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
+header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+h2 {
+  font-size: 1.1rem;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+label {
+  font-weight: 650;
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  width: 100%;
+  min-height: 44px;
+}
+
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 14px 10px;
+  margin: 6px 0;
+  gap: 0;
+}
+
+legend {
+  font-weight: 650;
+  padding: 0 6px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.check input {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+
+/* Checkerboard, so you can see what will be transparent in OBS. */
+.preview {
+  height: 300px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--surface-2) 0% 25%, var(--bg) 0% 50%) 0 0 / 24px 24px;
+}
+
+.preview iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.3em;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+footer {
+  font-size: 0.9rem;
+}
+
+footer a {
+  color: var(--muted);
+}
+
+/* ---------- overlay (OBS browser source) ---------- */
+
+html.overlay,
+html.overlay body {
+  background: transparent;
+}
+
+/* A dark color-scheme can give the page an opaque dark canvas; OBS needs it see-through.
+   Not in the builder's preview iframe: a scheme different from the page around it makes the iframe opaque. */
+html.overlay:not(.framed) {
+  color-scheme: normal;
+}
+
+html.overlay body {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+
+html.overlay main {
+  max-width: none;
+  padding: 10px;
+}
+
+.ov-card {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 240px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.ov-plain {
+  background: none;
+  border: 0;
+  padding: 4px;
+  text-shadow:
+    0 1px 3px var(--bg),
+    0 0 10px var(--bg);
+}
+
+.ov-team {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.ov-division {
+  color: var(--accent);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.ov-main {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.ov-rating {
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-delta {
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-record {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.ov-muted {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.ov-games,
+.ov-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+
+.ov-games {
+  gap: 5px;
+}
+
+.ov-game {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-mode {
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.ov-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.ov-note a {
+  color: var(--accent);
+}
+
+.ov-stale {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+
+.up {
+  color: var(--good);
+}
+
+.down {
+  color: var(--bad);
+}
+
+.even {
+  color: var(--muted);
+}
+
+.ov-bump {
+  animation: ov-bump 1.2s ease-out;
+  transform-origin: left center;
+}
+
+@keyframes ov-bump {
+  0% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-bump {
+    animation: none;
+  }
+}
