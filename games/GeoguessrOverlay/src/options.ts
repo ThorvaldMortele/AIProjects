@@ -69,7 +69,7 @@ export const DEFAULTS: OverlayOptions = {
   ratingColor: null,
   animations: true,
   gapHours: 4,
-  everySeconds: 30,
+  everySeconds: 15,
   preview: false,
   demo: false,
 };

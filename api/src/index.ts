@@ -248,8 +248,9 @@ async function geoguessrTeam(url: URL): Promise<Response> {
     res = await fetch(upstream, {
       headers: { accept: "application/json", "user-agent": "ship-api/1.0 (private stream overlay)" },
       signal: AbortSignal.timeout(8000),
-      // Overlays polling the same team share one upstream call.
-      cf: { cacheTtl: 15, cacheEverything: true },
+      // Overlays polling the same team share one upstream call. Shorter than the overlay's
+      // 15-second check, so every check gets an answer fetched since the last one.
+      cf: { cacheTtl: 10, cacheEverything: true },
     });
   } catch {
     throw new HttpError(502, "GeoGuessr did not answer");

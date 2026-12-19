@@ -37,7 +37,7 @@ never call that route from a public release.
 - A new session starts by itself after the chosen number of hours without a game (default 4).
 - By hand: right-click the source in OBS, Interact, then double-click the overlay (or press R).
 - Wins and losses come from `latestGames` (newest first). The rating change per game is known when one game
-  lands between two polls (every 30 s), which is nearly always.
+  lands between two checks (every 15 s; `every=` in the URL sets 15-300 s), which is nearly always.
 
 ## Run it
 
