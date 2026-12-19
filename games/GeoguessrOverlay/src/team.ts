@@ -18,6 +18,13 @@ export interface Member {
   userId: string | null;
   nick: string | null;
   countryCode: string | null;
+  /** Profile picture path on GeoGuessr's image server, e.g. "pin/<hash>.png". Missing from older API versions. */
+  avatar?: string | null;
+}
+
+/** The player's GeoGuessr profile picture, served by GeoGuessr. */
+export function avatarUrl(path: string): string {
+  return `https://www.geoguessr.com/images/resize:fit:128:0/gravity:ce/plain/${path}`;
 }
 
 export interface TeamSnapshot {

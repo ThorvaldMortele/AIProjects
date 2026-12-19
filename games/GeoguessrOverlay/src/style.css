@@ -1,15 +1,15 @@
-/* Layout only. Colors and fonts come from @ship/daily/theme.css. */
+/* Layout and motion only. Colors and fonts come from @ship/daily/theme.css. */
 
 :root {
   --max-width: 720px;
 }
 
-/* ---------- builder ---------- */
-
 /* `display: flex` on .stack would otherwise beat the hidden attribute. */
 [hidden] {
   display: none !important;
 }
+
+/* ---------- builder ---------- */
 
 header {
   display: flex;
@@ -35,6 +35,49 @@ label {
   font-size: 0.85rem;
 }
 
+/* Phone: one column, preview right after the profile fields. */
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.col {
+  display: contents;
+}
+
+.area-profiles { order: 1; }
+.area-preview { order: 2; }
+.area-url { order: 3; }
+.area-show { order: 4; }
+.area-colors { order: 5; }
+.area-session { order: 6; }
+.area-obs { order: 7; }
+
+/* Wide screens: settings on the left, preview and URL stay in view on the right. */
+@media (min-width: 900px) {
+  :root {
+    --max-width: 1100px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+  }
+
+  .col-side {
+    position: sticky;
+    top: 16px;
+  }
+}
+
 select {
   font: inherit;
   color: var(--text);
@@ -46,25 +89,11 @@ select {
   min-height: 44px;
 }
 
-fieldset {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 6px 14px 10px;
-  margin: 6px 0;
-  gap: 0;
-}
-
-legend {
-  font-weight: 650;
-  padding: 0 6px;
-}
-
 .check {
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  font-weight: 500;
   cursor: pointer;
 }
 
@@ -75,6 +104,123 @@ legend {
   margin: 0;
   flex: none;
   accent-color: var(--accent);
+}
+
+.modules {
+  display: flex;
+  flex-direction: column;
+}
+
+.module + .module {
+  border-top: 1px solid var(--border);
+}
+
+.sub-pad {
+  padding: 4px 0 14px;
+}
+
+/* A module's own settings, shown while it is on. */
+.sub {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px 34px;
+}
+
+.sub .check {
+  font-weight: 500;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.choice-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* Segmented buttons made of radio inputs. */
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.seg label {
+  position: relative;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seg input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.seg span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.seg input:checked + span {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.seg input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 44px;
+}
+
+.color-row > span:first-child {
+  flex: 1 1 120px;
+  font-weight: 650;
+}
+
+input[type="color"] {
+  width: 56px;
+  height: 44px;
+  padding: 4px;
+  cursor: pointer;
+}
+
+input[type="color"]:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+input[type="range"] {
+  flex: 1 1 140px;
+  width: auto;
+  padding: 0;
+  height: 44px;
+  background: none;
+  border: 0;
+  accent-color: var(--accent);
+}
+
+.color-row .check {
+  min-height: 44px;
+  font-weight: 500;
 }
 
 pre {
@@ -88,19 +234,32 @@ pre {
   padding: 12px 14px;
 }
 
-/* Checkerboard, so you can see what will be transparent in OBS. */
+/* Checkerboard, so you can see what will be transparent in OBS.
+   The iframe is the real OBS source size (520 x 320), scaled down to fit (--scale is set by main.ts). */
 .preview {
-  height: 300px;
+  --scale: 1;
+  height: calc(320px * var(--scale));
   border-radius: var(--radius);
   overflow: hidden;
   background: repeating-conic-gradient(var(--surface-2) 0% 25%, var(--bg) 0% 50%) 0 0 / 24px 24px;
 }
 
 .preview iframe {
-  width: 100%;
-  height: 100%;
+  width: 520px;
+  height: 320px;
   border: 0;
   display: block;
+  transform: scale(var(--scale));
+  transform-origin: 0 0;
+}
+
+.sims {
+  flex-wrap: wrap;
+}
+
+.sims button {
+  flex: 1 1 auto;
+  min-height: 44px;
 }
 
 .steps {
@@ -140,28 +299,75 @@ html.overlay body {
 
 html.overlay main {
   max-width: none;
-  padding: 10px;
+  padding: 16px;
 }
 
 .ov-card {
   position: relative;
   display: inline-flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 16px;
   min-width: 240px;
   padding: 14px 18px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--ov-bg, var(--surface));
+  border: 1px solid var(--ov-border, var(--border));
   border-radius: var(--radius);
 }
 
 .ov-plain {
-  background: none;
-  border: 0;
+  border-color: transparent;
   padding: 4px;
+}
+
+.ov-shadow {
   text-shadow:
     0 1px 3px var(--bg),
     0 0 10px var(--bg);
+}
+
+.ov-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ov-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.ov-badge {
+  width: 64px;
+  height: 64px;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+}
+
+.ov-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-2);
+  border: 3px solid var(--ov-rank, var(--accent));
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.4rem;
+  color: var(--muted);
+  text-shadow: none;
+}
+
+.ov-avatars-2 .ov-avatar {
+  width: 50px;
+  height: 50px;
+  font-size: 1.15rem;
+}
+
+.ov-avatars-2 .ov-avatar + .ov-avatar {
+  margin-left: -16px;
+  margin-top: 22px;
 }
 
 .ov-team {
@@ -172,7 +378,7 @@ html.overlay main {
 }
 
 .ov-division {
-  color: var(--accent);
+  color: var(--ov-rank, var(--accent));
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -189,6 +395,7 @@ html.overlay main {
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  color: var(--ov-rating, var(--text));
 }
 
 .ov-delta {
@@ -196,6 +403,24 @@ html.overlay main {
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+.ov-flame {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  align-self: center;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.ov-flame-icon {
+  width: 30px;
+  height: 30px;
+  display: block;
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 0 6px rgba(255, 122, 26, 0.6));
 }
 
 .ov-record {
@@ -220,6 +445,7 @@ html.overlay main {
 
 .ov-games {
   gap: 5px;
+  align-items: center;
 }
 
 .ov-game {
@@ -229,6 +455,29 @@ html.overlay main {
   border-radius: 6px;
   background: var(--surface-2);
   font-variant-numeric: tabular-nums;
+}
+
+.ov-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Letters: colored tiles with the letter in the page color. */
+.ov-games-letters .ov-game {
+  min-width: 24px;
+  text-align: center;
+  color: var(--bg);
+  text-shadow: none;
+}
+
+.ov-games-letters .ov-game.up {
+  background: var(--good);
+}
+
+.ov-games-letters .ov-game.down {
+  background: var(--bad);
 }
 
 .ov-mode {
@@ -243,6 +492,15 @@ html.overlay main {
 
 .ov-note a {
   color: var(--accent);
+}
+
+.ov-banner {
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  animation: ov-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
 .ov-stale {
@@ -267,22 +525,220 @@ html.overlay main {
   color: var(--muted);
 }
 
-.ov-bump {
-  animation: ov-bump 1.2s ease-out;
-  transform-origin: left center;
+/* ---------- overlay animations (only with .ov-anim) ---------- */
+
+.ov-anim .ov-flame-icon {
+  animation: ov-flicker 1.8s ease-in-out infinite;
 }
 
-@keyframes ov-bump {
+.ov-anim .ov-pop {
+  animation: ov-pop 0.6s ease-out;
+}
+
+.ov-anim.ov-win {
+  animation: ov-glow-win 1.8s ease-out;
+}
+
+.ov-anim.ov-loss {
+  animation:
+    ov-shake 0.5s ease-in-out,
+    ov-glow-loss 1.8s ease-out;
+}
+
+/* No card to glow around: the rating's own glow is enough. */
+.ov-anim.ov-plain.ov-win {
+  animation: none;
+}
+
+.ov-anim.ov-plain.ov-loss {
+  animation: ov-shake 0.5s ease-in-out;
+}
+
+.ov-anim.ov-win .ov-rating {
+  animation: ov-text-win 1.8s ease-out;
+}
+
+.ov-anim.ov-loss .ov-rating {
+  animation: ov-text-loss 1.8s ease-out;
+}
+
+.ov-anim .ov-new {
+  animation: ov-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.ov-anim .ov-burst {
+  animation: ov-burst 0.9s ease-out;
+}
+
+.ov-anim .ov-rankup {
+  animation: ov-rankup 1.3s ease-out;
+}
+
+.ov-anim .ov-rankdown {
+  animation: ov-rankdown 1s ease-out;
+}
+
+.ov-float {
+  position: absolute;
+  font-size: 1.5rem;
+  font-weight: 800;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: ov-float 1.9s ease-out forwards;
+}
+
+@keyframes ov-flicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  30% {
+    transform: scale(1.06, 0.96) rotate(-3deg);
+  }
+  60% {
+    transform: scale(0.97, 1.05) rotate(2deg);
+  }
+}
+
+@keyframes ov-pop {
   0% {
-    transform: scale(1.12);
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.25);
   }
   100% {
-    transform: none;
+    transform: scale(1);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ov-bump {
-    animation: none;
+@keyframes ov-glow-win {
+  0% {
+    box-shadow: 0 0 0 0 var(--good);
+  }
+  25% {
+    box-shadow: 0 0 22px 4px var(--good);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes ov-glow-loss {
+  0% {
+    box-shadow: 0 0 0 0 var(--bad);
+  }
+  25% {
+    box-shadow: 0 0 22px 4px var(--bad);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes ov-text-win {
+  0%,
+  100% {
+    text-shadow: none;
+  }
+  30% {
+    text-shadow: 0 0 18px var(--good);
+  }
+}
+
+@keyframes ov-text-loss {
+  0%,
+  100% {
+    text-shadow: none;
+  }
+  30% {
+    text-shadow: 0 0 18px var(--bad);
+  }
+}
+
+@keyframes ov-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes ov-in {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ov-burst {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.7) rotate(-8deg);
+  }
+  60% {
+    transform: scale(0.9) rotate(4deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ov-rankup {
+  0% {
+    transform: scale(1) rotateY(0);
+  }
+  40% {
+    transform: scale(1.35) rotateY(180deg);
+  }
+  100% {
+    transform: scale(1) rotateY(360deg);
+  }
+}
+
+@keyframes ov-rankdown {
+  0%,
+  100% {
+    transform: none;
+    filter: none;
+  }
+  20% {
+    transform: translateY(6px) scale(0.9);
+    filter: grayscale(1);
+  }
+  60% {
+    filter: grayscale(1);
+  }
+}
+
+@keyframes ov-float {
+  0% {
+    transform: translateY(8px) scale(0.8);
+    opacity: 0;
+  }
+  15% {
+    transform: translateY(0) scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-46px) scale(1);
+    opacity: 0;
   }
 }

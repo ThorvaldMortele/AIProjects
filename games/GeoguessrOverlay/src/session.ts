@@ -95,6 +95,13 @@ export function updateSession(prev: Session | null, team: TeamSnapshot, now: num
   return next;
 }
 
+/** Wins in a row at the end of the session. */
+export function currentStreak(session: Session): number {
+  let n = 0;
+  for (let i = session.games.length - 1; i >= 0 && session.games[i]!.win; i--) n++;
+  return n;
+}
+
 /** Rating change since the session started, or null while unrated. */
 export function sessionDelta(session: Session): number | null {
   return session.rating !== null && session.startRating !== null ? session.rating - session.startRating : null;

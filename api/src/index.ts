@@ -279,6 +279,9 @@ interface GeoTeam {
 function trimTeam(t: GeoTeam) {
   const text = (v: unknown) => (typeof v === "string" ? v.slice(0, 64) : null);
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  // Profile picture path on GeoGuessr's image server, e.g. "pin/<hash>.png".
+  const image = (v: unknown) =>
+    typeof v === "string" && v.length <= 128 && /^[a-z0-9_-]+(\/[a-z0-9_-]+)*\.(png|webp|jpe?g|gif)$/i.test(v) ? v : null;
   const modes = t.gameModeRatings ?? {};
   const members = Array.isArray(t.members) ? (t.members as (Record<string, unknown> | null)[]) : [];
   return {
@@ -301,6 +304,7 @@ function trimTeam(t: GeoTeam) {
       userId: text(m?.userId),
       nick: text(m?.nick),
       countryCode: text(m?.countryCode),
+      avatar: image(m?.avatar),
     })),
   };
 }

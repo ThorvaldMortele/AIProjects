@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { detectEvents, type Frame } from "../src/events";
+import { asTier, badgeSvg, tierColor, tierIndex } from "../src/icons";
 import { DEFAULTS, overlayQuery, readOptions } from "../src/options";
-import { formatDelta, sessionDelta, startSession, updateSession } from "../src/session";
+import { currentStreak, formatDelta, sessionDelta, startSession, updateSession } from "../src/session";
 import { parseUserId, type TeamSnapshot } from "../src/team";
 
 const HOUR = 3_600_000;
@@ -117,17 +119,112 @@ describe("parseUserId", () => {
 });
 
 describe("overlay options", () => {
-  it("round-trips through the URL and leaves defaults out", () => {
-    const options = { ...DEFAULTS, a: "5b51062a4010740f7cd91dd5", showModes: true, card: false, gapHours: 6 };
+  it("leaves defaults out of the URL", () => {
+    expect(overlayQuery({ ...DEFAULTS, a: "5b51062a4010740f7cd91dd5" })).toBe("a=5b51062a4010740f7cd91dd5");
+  });
+
+  it("round-trips every module, style and color", () => {
+    const options = {
+      ...DEFAULTS,
+      a: "5b51062a4010740f7cd91dd5",
+      b: "62f0c9a9822a3f816d659d84",
+      icon: "team" as const,
+      showDivision: false,
+      showWinRate: true,
+      streakFrom: 3,
+      gamesStyle: "dots" as const,
+      gamesCount: 5,
+      showModes: true,
+      modesDelta: false,
+      bgColor: "112233",
+      bgOpacity: 60,
+      rankColor: "ff0000",
+      ratingColor: "00ff00",
+      animations: false,
+      gapHours: 6,
+    };
     const query = overlayQuery(options);
-    expect(query).toBe("a=5b51062a4010740f7cd91dd5&modes=1&bg=0&gap=6");
+    expect(query).toBe(
+      "a=5b51062a4010740f7cd91dd5&b=62f0c9a9822a3f816d659d84&icon=team&div=0&wr=1&modes=1&md=0&anim=0" +
+        "&sf=3&gs=dots&gn=5&bg=112233&bga=60&rc=ff0000&tc=00ff00&gap=6",
+    );
     expect(readOptions(new URLSearchParams(query))).toEqual(options);
   });
 
-  it("rejects bad ids and clamps numbers", () => {
-    const options = readOptions(new URLSearchParams("a=nope&every=1&gap=999"));
+  it("keeps old URLs working: bg=0 meant no card", () => {
+    expect(readOptions(new URLSearchParams("a=5b51062a4010740f7cd91dd5&bg=0")).bgOpacity).toBe(0);
+    expect(readOptions(new URLSearchParams("bg=1")).bgOpacity).toBe(100);
+    expect(readOptions(new URLSearchParams("bg=1")).bgColor).toBeNull();
+  });
+
+  it("rejects bad values and clamps numbers", () => {
+    const options = readOptions(new URLSearchParams("a=nope&every=1&gap=999&icon=huge&gs=bars&rc=red&bga=250&gn=99"));
     expect(options.a).toBeNull();
     expect(options.everySeconds).toBe(15);
     expect(options.gapHours).toBe(48);
+    expect(options.icon).toBe("rank");
+    expect(options.gamesStyle).toBe("delta");
+    expect(options.rankColor).toBeNull();
+    expect(options.bgOpacity).toBe(100);
+    expect(options.gamesCount).toBe(20);
+  });
+});
+
+describe("tiers", () => {
+  it("knows GeoGuessr's five tiers in order, case-insensitively", () => {
+    expect(asTier("champion")).toBe("Champion");
+    expect(tierIndex("Bronze")).toBeLessThan(tierIndex("Master"));
+    expect(tierIndex(null)).toBe(-1);
+    expect(tierColor("Gold")).toMatch(/^#[0-9a-f]{6}$/);
+    expect(tierColor("Diamond")).toBeNull();
+  });
+
+  it("draws a badge for every tier and for unranked", () => {
+    for (const tier of ["Bronze", "Silver", "Gold", "Master", "Champion", null]) {
+      expect(badgeSvg(tier)).toContain("<svg");
+    }
+  });
+});
+
+describe("streaks and events", () => {
+  const frame = (session: ReturnType<typeof startSession>, team: TeamSnapshot): Frame => ({ session, team });
+
+  it("counts wins in a row at the end", () => {
+    let s = updateSession(null, snap(), 0, GAP);
+    for (const [i, win] of [true, false, true, true].entries()) {
+      s = updateSession(s, snap({ rating: 1500 + i, gamesPlayed: 51 + i, latestGames: [win] }), i + 1, GAP);
+    }
+    expect(currentStreak(s)).toBe(2);
+  });
+
+  it("reports a win with its rating change, and a streak once it is long enough", () => {
+    const team1 = snap({ rating: 1510, gamesPlayed: 51, latestGames: [true] });
+    const team2 = snap({ rating: 1525, gamesPlayed: 52, latestGames: [true, true] });
+    const s0 = updateSession(null, snap(), 0, GAP);
+    const s1 = updateSession(s0, team1, 1, GAP);
+    const s2 = updateSession(s1, team2, 2, GAP);
+    expect(detectEvents(frame(s0, snap()), frame(s1, team1), 2)).toEqual([{ kind: "win", delta: 10 }]);
+    expect(detectEvents(frame(s1, team1), frame(s2, team2), 2)).toEqual([
+      { kind: "win", delta: 15 },
+      { kind: "streak", streak: 2 },
+    ]);
+  });
+
+  it("reports a loss, and a rank change", () => {
+    const before = snap({ tier: "Master", divisionName: "Master" });
+    const after = snap({ rating: 1480, gamesPlayed: 51, latestGames: [false], tier: "Gold", divisionName: "Gold" });
+    const s0 = updateSession(null, before, 0, GAP);
+    const s1 = updateSession(s0, after, 1, GAP);
+    expect(detectEvents(frame(s0, before), frame(s1, after), 2)).toEqual([
+      { kind: "loss", delta: -20 },
+      { kind: "rankdown", tier: "Gold", division: "Gold" },
+    ]);
+  });
+
+  it("stays quiet on the first frame and across a new session", () => {
+    const s0 = updateSession(null, snap(), 0, GAP);
+    expect(detectEvents(null, frame(s0, snap()), 2)).toEqual([]);
+    const fresh = startSession(snap({ rating: 1600, gamesPlayed: 60 }), 99);
+    expect(detectEvents(frame(s0, snap()), frame(fresh, snap({ rating: 1600 })), 2)).toEqual([]);
   });
 });
