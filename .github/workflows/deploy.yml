@@ -1,0 +1,54 @@
+# Deploys whatever changed on every push to master (see scripts/deploy.mjs).
+# Needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets (README step 8).
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+
+# One deploy at a time. A newer push waits for the running deploy instead of cancelling it.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read # to look up the last successful deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the base commit can be several pushes back
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Diff against the commit of the last successful deploy, not just the previous push:
+      # GitHub drops a waiting run when a newer push queues behind it, and a failed deploy
+      # should be retried by the next push. Falls back to the push's own base commit.
+      # An all-zero sha (first push of the branch) makes deploy.mjs deploy everything.
+      - name: Find the base commit
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          sha=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --branch master \
+            --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
+          echo "Base commit: ${sha:-$BEFORE}"
+          echo "sha=${sha:-$BEFORE}" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy
+        run: node scripts/deploy.mjs
+        env:
+          DEPLOY_SINCE: ${{ steps.base.outputs.sha }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

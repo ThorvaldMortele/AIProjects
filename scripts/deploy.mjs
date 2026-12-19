@@ -15,7 +15,7 @@
  *   packages/**, ship.config.json,
  *   package*.json, tsconfig.base.json -> rebuild and deploy every release and the hub
  */
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,8 +42,9 @@ function sh(command, cwd = root) {
 function changedFiles() {
   if (/^0+$/.test(since)) return null; // first push of a branch: no previous commit
   try {
-    execSync(`git cat-file -e ${since}^{commit}`, { cwd: root, stdio: "ignore" });
-    return execSync(`git diff --name-only ${since} HEAD`, { cwd: root, encoding: "utf8" })
+    // Run git without a shell: cmd.exe on Windows treats ^ as an escape character.
+    execFileSync("git", ["cat-file", "-e", `${since}^{commit}`], { cwd: root, stdio: "ignore" });
+    return execFileSync("git", ["diff", "--name-only", since, "HEAD"], { cwd: root, encoding: "utf8" })
       .split(/\r?\n/)
       .filter(Boolean);
   } catch {
