@@ -10,3 +10,4 @@
 | Globe code | [d3-geo](https://github.com/d3/d3-geo) and [topojson-client](https://github.com/topojson/topojson-client) | ISC |
 | Contour background (`src/contours.svg`) | Made for this release by `scripts/contours.mjs` from a sum of sine waves (no map data), traced with [d3-contour](https://github.com/d3/d3-contour) 4 at build time only | Own work, CC0. d3-contour: ISC. |
 | Logo and favicon (`public/favicon.svg`, `LOGO` in `src/main.ts`) | Drawn by hand for this release | Own work, CC0 |
+| Share preview image (`public/og.png`) | Made for this release by `scripts/og-image.mjs` from the land, lakes and borders above, drawn with d3-geo and turned into a PNG with [resvg-js](https://github.com/yisibl/resvg-js) 2.6 at build time only | Own work, CC0. Map data as above. resvg-js: MPL-2.0. |
