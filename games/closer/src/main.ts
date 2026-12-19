@@ -544,6 +544,7 @@ function renderShell(): void {
     </div>
     <section class="card" id="panel" aria-live="polite"></section>
     <section class="card" id="board" hidden></section>
+    ${howToPlay()}
     <footer class="muted">
       <span id="days"></span>
       <a href="${esc(config.hubUrl)}">More from ${esc(config.name)}</a>
@@ -583,6 +584,23 @@ function renderPanel(): void {
     const outcome = await t.daily.share(shareInput(t));
     toast(outcome === "failed" ? "Couldn't copy, sorry" : outcome === "copied" ? "Copied to clipboard" : "Shared");
   });
+}
+
+/** The rules, below the game. Open until the player has finished a daily run once. */
+function howToPlay(): string {
+  const open = daily.streak().best === 0 ? " open" : "";
+  return `<details class="card how"${open}>
+      <summary><h2>How to play</h2></summary>
+      <ol>
+        <li>You start in a city. Two boarding passes offer two other places.</li>
+        <li>Pick the one that is <strong>closer</strong>, in a straight line over the globe: as the crow flies.</li>
+        <li>Right, and you fly there: it becomes the city for the next question. One wrong answer ends the trip.</li>
+        <li>Your score is how many legs you fly. Tap the globe to pin where you think places are; only you see the pins.</li>
+      </ol>
+      <p>Everyone gets the same trip each day, and a new one starts at midnight UTC.
+        <strong>Normal</strong> shows country borders, <strong>Hard</strong> hides them and asks tougher pairs,
+        and <strong>Tourist</strong> uses famous landmarks instead of cities. Practice runs are for fun and don't count.</p>
+    </details>`;
 }
 
 /** "2026-12-19" (a UTC day) as "19 Dec". */

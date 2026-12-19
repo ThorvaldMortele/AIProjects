@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Flightdle: daily geography game</title>
-    <meta name="description" content="A daily geography game. Is the city closer to A or to B? Every right answer flies you on, one wrong turn ends the trip." />
+    <meta name="description" content="Flightdle is a free daily geography game. Is the city closer to A or to B? Every right answer flies you on to the next city; one wrong turn ends the trip. A new trip every day." />
     <meta name="theme-color" content="#101216" />
     <link rel="canonical" href="https://flightdle.com/" />
     <meta property="og:url" content="https://flightdle.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Flightdle" />
-    <meta property="og:description" content="A daily geography game. Is the city closer to A or to B? Every right answer flies you on, one wrong turn ends the trip." />
+    <meta property="og:description" content="Flightdle is a free daily geography game. Is the city closer to A or to B? Every right answer flies you on to the next city; one wrong turn ends the trip. A new trip every day." />
     <meta property="og:site_name" content="Flightdle" />
     <meta property="og:image" content="https://flightdle.com/og.png" />
     <meta property="og:image:type" content="image/png" />
@@ -19,6 +19,27 @@
     <meta property="og:image:alt" content="Flightdle: a globe with a flight route up through Africa to Lagos, and the question Is Lagos closer to Paris or to Rio?" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebSite", "name": "Flightdle", "url": "https://flightdle.com/" },
+          {
+            "@type": "VideoGame",
+            "name": "Flightdle",
+            "url": "https://flightdle.com/",
+            "image": "https://flightdle.com/og.png",
+            "description": "A free daily geography game: pick which of two places is closer to a city, as the crow flies. Every right answer flies you on; one wrong turn ends the trip.",
+            "genre": ["Geography", "Puzzle", "Trivia"],
+            "gamePlatform": "Web browser",
+            "applicationCategory": "Game",
+            "operatingSystem": "Any",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
+      }
+    </script>
     <script>
       // The game lives on flightdle.com. Its other addresses (www, workers.dev) send players there
       // first, so streaks and today's progress, which are kept per address, stay in one place.
@@ -28,7 +49,12 @@
     </script>
   </head>
   <body>
-    <main id="app"></main>
+    <main id="app">
+      <noscript>
+        <h1>Flightdle</h1>
+        <p>A free daily geography game: is the city closer to A or to B? Every right answer flies you on to the next city; one wrong turn ends the trip. Flightdle needs JavaScript to run.</p>
+      </noscript>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
