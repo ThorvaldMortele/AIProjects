@@ -24,5 +24,13 @@
     "launched": "2026-12-19",
     "listed": true,
     "url": "https://flightdle.com"
+  },
+  {
+    "slug": "atlas",
+    "title": "Atlas",
+    "pitch": "The geography roguelite. 197 countries, every one ranked. Complete the routes and stay under the barrier.",
+    "kind": "game",
+    "launched": "2026-12-19",
+    "listed": true
   }
 ]

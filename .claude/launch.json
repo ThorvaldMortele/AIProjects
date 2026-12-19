@@ -22,6 +22,13 @@
       "port": 5175
     },
     {
+      "name": "atlas",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "games/atlas", "--", "--port", "5176", "--strictPort"],
+      "env": { "VITE_API_URL": "" },
+      "port": 5176
+    },
+    {
       "name": "hub",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "-w", "hub", "--", "--port", "5174", "--strictPort"],
