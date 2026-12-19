@@ -15,5 +15,13 @@
     "launched": "2026-12-19",
     "listed": false,
     "url": "https://geohud.stream"
+  },
+  {
+    "slug": "closer",
+    "title": "Closer",
+    "pitch": "Is Lagos closer to Paris or to Rio? Keep the streak going until you're wrong.",
+    "kind": "game",
+    "launched": "2026-12-19",
+    "listed": true
   }
 ]

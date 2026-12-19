@@ -1,0 +1,1096 @@
+/*
+ * Closer layout. Shared colours and fonts come from @ship/daily/theme.css; everything here
+ * uses those variables. The map feel comes from cartography, not new colours: contour lines,
+ * coordinates, boarding passes and a route map.
+ */
+
+/* ---- page: faint topographic contours behind everything (src/contours.svg, a seamless tile) */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--muted);
+  opacity: 0.07;
+  -webkit-mask: url("./contours.svg") 0 0 / 560px 560px repeat;
+  mask: url("./contours.svg") 0 0 / 560px 560px repeat;
+}
+
+/* A soft light from above, where the globe sits. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 70vh;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(60% 70% at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent);
+}
+
+main {
+  position: relative;
+  z-index: 1;
+}
+
+.toast {
+  z-index: 2;
+}
+
+.card {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 45%, var(--surface)), var(--surface) 140px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 5%, transparent),
+    0 24px 48px -30px color-mix(in srgb, var(--bg) 40%, black);
+}
+
+/* Small uppercase captions, as on a map legend or a boarding pass. */
+.label,
+.kicker,
+.edition,
+.log dt {
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---- header */
+
+header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand h1 {
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+}
+
+.edition {
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+}
+
+.logo {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.logo .ball {
+  fill: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  stroke: var(--muted);
+  stroke-width: 1.6;
+}
+
+.logo .lines {
+  stroke: var(--muted);
+  stroke-width: 1;
+  opacity: 0.5;
+}
+
+.logo .route {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-dasharray: 0.01 4.2;
+}
+
+.logo .stop {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+
+.tagline {
+  color: var(--muted);
+  font-size: 0.95rem;
+  text-wrap: pretty;
+}
+
+/* Segmented switches: the modes in the header, km/mi in the panel. */
+.switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.switch button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.95rem;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.switch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.modes button {
+  padding: 6px 9px;
+  font-size: 0.9rem;
+}
+
+.modes button[data-mode="hard"][aria-pressed="true"] {
+  background: var(--bad);
+  color: var(--bg);
+}
+
+.units button {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+/* The globe runs edge to edge on phones. */
+.globe-wrap {
+  position: relative;
+  margin: -6px calc(var(--gap) * -1) -10px;
+}
+
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  margin: 0 auto; /* centred without a transform, which the entrance animation uses */
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--gap));
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+  pointer-events: none;
+  animation: rise 0.3s ease both;
+}
+
+.hint:empty {
+  display: none;
+}
+
+/* The map readout: where the trip is now, in the globe's empty top-left corner. */
+.coords {
+  position: absolute;
+  top: 6px;
+  left: var(--gap);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.68rem;
+  line-height: 1.3;
+  color: var(--muted);
+  text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg);
+  pointer-events: none;
+}
+
+.coords .where {
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.coords .mono {
+  white-space: pre;
+}
+
+/* Zoom and recenter, in the empty corner beside the round globe. */
+.globe-tools {
+  position: absolute;
+  top: 6px;
+  right: var(--gap);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.globe-tools button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+#globe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 0.82;
+  touch-action: none; /* drag spins, pinch zooms; the page scrolls from outside the globe */
+  cursor: grab;
+}
+
+#globe:active {
+  cursor: grabbing;
+}
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* The flight log: streak and leg, labelled like a ticket. */
+.log {
+  display: flex;
+  gap: 22px;
+  margin: 0;
+}
+
+.log dd {
+  margin: 1px 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.log b {
+  display: inline-block;
+  min-width: 2ch;
+}
+
+.log b.bump {
+  animation: bump 0.55s ease;
+}
+
+.log .practice {
+  font-size: 0.95rem;
+  color: var(--accent);
+}
+
+.ask {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  margin-bottom: 14px;
+  text-wrap: pretty;
+}
+
+.ask strong {
+  color: var(--accent);
+}
+
+.ask .where {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.6;
+  vertical-align: 0.2em;
+  color: var(--muted);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* "or", on a dashed flight path between the two passes. */
+.or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed var(--border);
+}
+
+/* ---- the options, as boarding passes: the flight on the left, a tear-off stub on the right */
+
+.ticket {
+  --stub: 104px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr var(--stub);
+  min-height: 72px;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.25s, background-color 0.25s, transform 0.1s;
+}
+
+/* The two half-circle notches where the stub tears off. */
+.ticket::before,
+.ticket::after {
+  content: "";
+  position: absolute;
+  right: calc(var(--stub) - 13px);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid;
+  border-color: inherit;
+  transition: border-color 0.25s;
+}
+
+.ticket::before {
+  top: -13px;
+}
+
+.ticket::after {
+  bottom: -13px;
+}
+
+.ticket:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.ticket:disabled {
+  opacity: 1;
+}
+
+.ticket .leg {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 8px 12px 8px 14px;
+}
+
+.ticket .pass,
+.ticket .label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ticket .pass {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 1px;
+}
+
+.ticket .plane {
+  color: var(--accent);
+}
+
+.ticket .name {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ticket .country {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.ticket .stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 8px 6px;
+  border-left: 2px dashed var(--border);
+}
+
+.ticket .label b {
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.ticket .dist {
+  min-height: 1.4em;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Decoration only: a barcode of thin and thick bars. */
+.ticket .barcode {
+  width: 64px;
+  height: 12px;
+  margin-top: 4px;
+  opacity: 0.45;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--muted) 0 1px,
+    transparent 1px 3px,
+    var(--muted) 3px 5px,
+    transparent 5px 6px,
+    var(--muted) 6px 7px,
+    transparent 7px 10px,
+    var(--muted) 10px 13px,
+    transparent 13px 14px
+  );
+}
+
+/* The verdict is stamped on the pass, in words as well as colour, over the made-up flight number
+   so the name and (in Tourist) the newly shown place stay readable. */
+.ticket .stamp {
+  position: absolute;
+  right: 8px;
+  top: 5px;
+  padding: 2px 8px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+.ticket.good .stamp,
+.ticket.bad .stamp {
+  opacity: 0.9;
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  animation: stamp 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.ticket.good .stamp {
+  color: var(--good);
+}
+
+.ticket.good .stamp::after {
+  content: "✓ Closer";
+}
+
+.ticket.bad .stamp {
+  color: var(--bad);
+}
+
+.ticket.bad .stamp::after {
+  content: "✕ Farther";
+}
+
+.ticket.picked {
+  border-color: var(--text);
+}
+
+.ticket.good {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 14%, var(--surface-2));
+}
+
+.ticket.good .dist {
+  color: var(--good);
+}
+
+.ticket.bad {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 14%, var(--surface-2));
+  animation: shake 0.4s ease;
+}
+
+.ticket.bad .dist {
+  color: var(--bad);
+}
+
+.ticket.good .stub,
+.ticket.bad .stub {
+  border-left-color: inherit;
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-8deg) scale(1.8);
+  }
+}
+
+/* Room for the Next button, so the page doesn't jump when it appears. */
+.after {
+  margin-top: 12px;
+  min-height: 48px;
+}
+
+.after button {
+  width: 100%;
+  animation: rise 0.3s ease both;
+}
+
+#panel.enter > * {
+  animation: rise 0.35s ease both;
+}
+
+/* ---- end screen */
+
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+}
+
+.summary .value {
+  font-size: 1.5rem;
+  font-weight: 750;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary > div:first-child .value {
+  color: var(--accent);
+}
+
+.why {
+  margin-bottom: 14px;
+  text-wrap: pretty;
+}
+
+.why span {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* The trip as a transit map: stops on a line, folded in the middle when long. */
+.route {
+  margin-bottom: 14px;
+}
+
+.route-map {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  font-size: 0.85rem;
+}
+
+.route-map li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 26px;
+}
+
+/* the dot */
+.route-map li::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+}
+
+/* the line on to the next stop */
+.route-map li::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  width: 14px;
+  border-top: 2px solid var(--accent);
+  opacity: 0.6;
+}
+
+.route-map li.more {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.route-map li.more::before {
+  border-style: dotted;
+  border-color: var(--muted);
+}
+
+.route-map li.end {
+  padding-right: 0;
+  font-weight: 700;
+}
+
+.route-map li.end::before {
+  background: var(--accent);
+}
+
+.route-map li.end::after {
+  position: static;
+  width: auto;
+  border: 0;
+  opacity: 1;
+}
+
+.route-map li.end.lost::after {
+  content: "✕";
+  color: var(--bad);
+}
+
+.route-map li.end.won::after {
+  content: "🏁";
+}
+
+.next {
+  font-size: 0.9rem;
+}
+
+.next span {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+.grid {
+  white-space: pre-line;
+  font-size: 1.15rem;
+  line-height: 1.3;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.row {
+  margin-bottom: 10px;
+}
+
+.row > button {
+  flex: 1;
+  min-height: 48px;
+}
+
+.board {
+  list-style: none;
+  margin: 10px 0 6px;
+  padding: 0;
+  counter-reset: rank;
+}
+
+.board li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.board .rank {
+  min-width: 3ch;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.board .who {
+  flex: 1;
+}
+
+.board li.you {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.board li.gap {
+  justify-content: center;
+  color: var(--muted);
+  border-bottom: 0;
+  padding: 0;
+}
+
+/* "How you did today" */
+#board h3 {
+  margin-top: 16px;
+  font-size: 1rem;
+}
+
+.pct {
+  margin: 10px 0 2px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.pct .hero {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.pct-label {
+  color: var(--muted);
+}
+
+.first {
+  margin: 10px 0 4px;
+}
+
+.facts {
+  font-size: 0.9rem;
+}
+
+/* The top margin is the readout's own room, so it never covers the text above. */
+figure.dist {
+  position: relative;
+  margin: 36px 0 0;
+  touch-action: pan-y;
+}
+
+figure.dist svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.dist-area {
+  fill: var(--muted);
+  fill-opacity: 0.1;
+}
+
+.dist-beat {
+  fill: var(--accent);
+  fill-opacity: 0.3;
+}
+
+.dist-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.dist-base {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.dist-you,
+.dist-cross {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.dist-cross {
+  stroke-dasharray: none;
+  stroke-width: 1;
+  stroke: var(--text);
+  stroke-opacity: 0.5;
+}
+
+.dist-dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.dist-label {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tick {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dist-tip {
+  position: absolute;
+  top: -2px;
+  transform: translate(-50%, -100%);
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.table-view {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.table-view summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.table-view table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-view th,
+.table-view td {
+  padding: 2px 16px 2px 0;
+  text-align: left;
+}
+
+.table-view tr.you {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+footer a {
+  color: var(--muted);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes bump {
+  40% {
+    transform: scale(1.5);
+    color: var(--good);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Nickname for the board */
+.nick {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.nick .row {
+  margin: 0;
+}
+
+.nick input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.nick .row > button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 22px;
+}
+
+/* Tourist: a landmark's place stays hidden until the reveal. */
+.ticket .later {
+  display: none;
+}
+
+.ticket.revealed .later {
+  display: block;
+  animation: rise 0.3s ease both;
+}
+
+#board h2 {
+  font-size: 1.15rem;
+}
+
+footer {
+  padding-top: 4px;
+}
+
+/* ---- wide screens: the globe gets the left half and stays put; the game runs down the right */
+@media (min-width: 960px) {
+  main {
+    max-width: 1140px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(380px, 1fr);
+    grid-template-areas:
+      "head head"
+      "globe panel"
+      "globe board"
+      "foot foot";
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: 40px;
+    row-gap: var(--gap);
+    align-items: start;
+    padding-top: 32px;
+  }
+
+  header {
+    grid-area: head;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 24px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title-row {
+    display: contents;
+  }
+
+  .brand {
+    order: 1;
+    gap: 10px;
+  }
+
+  .brand h1 {
+    font-size: 1.6rem;
+  }
+
+  .logo {
+    width: 40px;
+    height: 40px;
+  }
+
+  .modes button {
+    padding: 6px 12px;
+    font-size: 0.95rem;
+  }
+
+  .tagline {
+    order: 2;
+    flex: 1;
+    min-width: 280px;
+    max-width: 440px;
+  }
+
+  .modes {
+    order: 3;
+  }
+
+  .globe-wrap {
+    grid-area: globe;
+    position: sticky;
+    top: 24px;
+    margin: 0;
+  }
+
+  #globe {
+    aspect-ratio: 1 / 0.92;
+  }
+
+  .coords {
+    left: 4px;
+    font-size: 0.75rem;
+  }
+
+  .globe-tools {
+    right: 4px;
+  }
+
+  #panel {
+    grid-area: panel;
+  }
+
+  #board {
+    grid-area: board;
+  }
+
+  footer {
+    grid-area: foot;
+  }
+}
