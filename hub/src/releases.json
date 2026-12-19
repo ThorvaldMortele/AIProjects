@@ -13,6 +13,7 @@
     "pitch": "Stream overlay: your ranked team duels rating change this session.",
     "kind": "tool",
     "launched": "2026-12-19",
-    "listed": false
+    "listed": false,
+    "url": "https://geohud.stream"
   }
 ]

@@ -3,6 +3,9 @@
 Private stream tool (slug `geoguessr-overlay`, unlisted on the hub). An OBS browser source that shows your
 ranked team duels rating and how much it moved since the session started.
 
+Lives at **https://geohud.stream** (and www.), set in `wrangler.jsonc` `routes`. The old
+`geoguessr-overlay.<account>.workers.dev` address still works; each address keeps its own sessions.
+
 - `/` is the builder: paste your profile and your teammate's, switch modules on and off, pick colors, watch the
   live preview (with "Play a win / loss / rank up" buttons) and copy the overlay URL.
 - `/overlay?a=<you>&b=<teammate>&…` is the OBS source (520 x 320). Without `b` it follows your highest-rated team.

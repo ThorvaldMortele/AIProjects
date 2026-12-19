@@ -10,6 +10,8 @@ interface Release {
   kind: "game" | "tool";
   launched: string;
   listed: boolean;
+  /** Set when the release has its own domain instead of ship.config.json's urlPattern. */
+  url?: string;
 }
 
 // Newest first, so the latest drop is on top.
@@ -49,7 +51,7 @@ function section(heading: string, items: Release[]): string {
           .map(
             (r) => `
           <li>
-            <a class="card release" href="${esc(releaseUrl(r.slug))}">
+            <a class="card release" href="${esc(r.url ?? releaseUrl(r.slug))}">
               <span class="title">${esc(r.title)}${isNew(r) ? ' <span class="badge">New</span>' : ""}</span>
               <span class="muted">${esc(r.pitch)}</span>
             </a>

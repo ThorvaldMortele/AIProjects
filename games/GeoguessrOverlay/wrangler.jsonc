@@ -5,7 +5,14 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
-  }
-  // Custom domain, once you have one:
-  // "routes": [{ "pattern": "geoguessr-overlay.yourdomain.com", "custom_domain": true }]
+  },
+  // Lives on its own domain (bought on Cloudflare Registrar). Wrangler creates the DNS records
+  // and certificates for these on deploy.
+  "routes": [
+    { "pattern": "geohud.stream", "custom_domain": true },
+    { "pattern": "www.geohud.stream", "custom_domain": true }
+  ],
+  // Keep the old geoguessr-overlay.<account>.workers.dev address: OBS sources already use it,
+  // and each address keeps its own session.
+  "workers_dev": true
 }
