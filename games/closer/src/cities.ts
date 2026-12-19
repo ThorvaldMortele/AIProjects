@@ -1,5 +1,5 @@
 /**
- * Cities for Closer: name, country, latitude, longitude, tier.
+ * Cities for Flightdle: name, country, latitude, longitude, tier.
  * Tier 1 is famous (early questions), tier 2 well known, tier 3 for geo nerds (late questions).
  * Coordinates are city centres to two decimals, compiled by hand for this release (see CREDITS.md).
  * The generator keeps a safety margin between the two distances, so small coordinate

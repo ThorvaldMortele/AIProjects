@@ -3,15 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Closer</title>
+    <title>Flightdle: daily geography game</title>
     <meta name="description" content="A daily geography game. Is the city closer to A or to B? Every right answer flies you on, one wrong turn ends the trip." />
     <meta name="theme-color" content="#101216" />
+    <link rel="canonical" href="https://flightdle.com/" />
+    <meta property="og:url" content="https://flightdle.com/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Closer" />
+    <meta property="og:title" content="Flightdle" />
     <meta property="og:description" content="A daily geography game. Is the city closer to A or to B? Every right answer flies you on, one wrong turn ends the trip." />
-    <meta property="og:site_name" content="Closer" />
+    <meta property="og:site_name" content="Flightdle" />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // The game lives on flightdle.com. Its other addresses (www, workers.dev) send players there
+      // first, so streaks and today's progress, which are kept per address, stay in one place.
+      if (/^(www\.flightdle\.com|closer\.[^.]+\.workers\.dev)$/.test(location.hostname)) {
+        location.replace("https://flightdle.com" + location.pathname + location.search + location.hash);
+      }
+    </script>
   </head>
   <body>
     <main id="app"></main>

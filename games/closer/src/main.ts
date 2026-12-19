@@ -1,10 +1,12 @@
 /**
- * Closer: is the anchor city closer to A or to B? The right answer becomes the next anchor,
+ * Flightdle: is the anchor city closer to A or to B? The right answer becomes the next anchor,
  * so a run is a trip around the world. One wrong answer ends it; the score is the streak.
  * Three modes: normal for everyone, hard for geography nerds, tourist with landmarks instead of
  * cities. Each is its own daily game ("closer", "closer-hard", "closer-tourist") with its own
  * chain, board and streak.
  * Built on the daily template: setup -> play -> finish -> share/board.
+ * The game was first called Closer: its folder, Worker and game ids keep that name, so scores,
+ * streaks and saved progress carry over.
  */
 import "@ship/daily/theme.css";
 import "./style.css";
@@ -17,7 +19,7 @@ import { Globe, type Arc, type Marker, type Pin, type Pt } from "./globe";
 import { attachReadout, distributionChart, distributionTable } from "./chart";
 import { median, percentBetter, playersIn } from "./stats";
 
-const TITLE = "Closer";
+const TITLE = "Flightdle";
 const TAGLINE = "Pick the closer place. Every right answer flies you on; one wrong turn ends the trip.";
 /** A globe with a flight route over it. Colours come from the theme (see .logo in style.css). */
 const LOGO = `<svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
@@ -28,10 +30,12 @@ const LOGO = `<svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
   <circle class="stop" cx="31" cy="14" r="3.2"/>
 </svg>`;
 const LAUNCH = "2026-12-19";
+/** The game's home: share links point here, wherever the page was opened (see also index.html). */
+const SITE = "https://flightdle.com";
 
 // Sends a "play" ping and seeds today's puzzle. Never blocks, works offline.
 // This is normal mode; the other modes are set up only when the player picks one.
-const daily = setup({ game: "closer", title: TITLE, launch: LAUNCH });
+const daily = setup({ game: "closer", title: TITLE, launch: LAUNCH, url: SITE });
 
 const MODES: Record<Mode, { label: string; places: readonly City[]; borders: boolean }> = {
   normal: { label: "Normal", places: CITIES, borders: true },
@@ -86,7 +90,7 @@ function today(m: Mode): Today {
   const known = todays[m];
   if (known) return known;
   const d =
-    m === "normal" ? daily : setup({ game: `closer-${m}`, title: `${TITLE} ${MODES[m].label}`, launch: LAUNCH, url: `${location.origin}/?mode=${m}` });
+    m === "normal" ? daily : setup({ game: `closer-${m}`, title: `${TITLE} ${MODES[m].label}`, launch: LAUNCH, url: `${SITE}/?mode=${m}` });
   const chain = generateChain(d.rng, m, MAX_QUESTIONS, MODES[m].places); // the same chain for everyone today
   const progressKey = `${d.game}:progress:${d.day}`;
   const picks = cleanPicks(chain, d.result<Result>()?.picks ?? readJson<unknown>(progressKey, []));
@@ -335,7 +339,7 @@ function overView(r: Run): string {
 
 /** A made-up flight number for the ticket: the same for a route every time, and cosmetic only. */
 function flightNumber(from: number, to: number): string {
-  return `CL ${100 + ((from * 7919 + to * 104729) % 900)}`;
+  return `FD ${100 + ((from * 7919 + to * 104729) % 900)}`;
 }
 
 /** The trip as a transit-map line: a dot per stop, the middle folded away on long trips. */

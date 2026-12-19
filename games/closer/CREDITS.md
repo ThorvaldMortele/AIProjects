@@ -1,4 +1,4 @@
-# Closer: assets and licenses
+# Flightdle (games/closer): assets and licenses
 
 | Asset | Source | License |
 | --- | --- | --- |
