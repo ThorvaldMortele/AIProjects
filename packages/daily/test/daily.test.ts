@@ -17,6 +17,7 @@ import {
   releaseUrl,
   resetStorageForTests,
   saveResult,
+  setup,
   shareText,
   submit,
 } from "../src/index";
@@ -163,6 +164,24 @@ describe("api", () => {
     const body = JSON.parse(init.body as string);
     expect(body).toMatchObject({ game: "test", day: "2026-12-19", event: "finish" });
     expect(typeof body.player).toBe("string");
+  });
+
+  it("keeps each setup() on its own game when a release runs two", async () => {
+    const fetchSpy = vi.fn(async (url: string, init?: RequestInit) =>
+      init?.method === "POST" ? new Response(null, { status: 204 }) : Response.json({ day: "2026-12-19", total: 0, rank: null, top: [] }),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+    const normal = setup({ game: "closer", title: "Closer", launch: "2026-12-19", apiUrl: "https://api.example.com" });
+    setup({ game: "closer-hard", title: "Closer Hard", launch: "2026-12-19", apiUrl: "https://api.example.com" });
+    fetchSpy.mockClear();
+    await normal.submit(7);
+    await normal.board({ dist: true });
+    const [postUrl, postInit] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(postUrl).toBe("https://api.example.com/submit");
+    expect(JSON.parse(postInit.body as string).game).toBe("closer");
+    const boardUrl = new URL(fetchSpy.mock.calls[1]![0] as string);
+    expect(boardUrl.searchParams.get("game")).toBe("closer");
+    expect(boardUrl.searchParams.get("dist")).toBe("1");
   });
 
   it("marks the player's own row on the board", async () => {

@@ -3,7 +3,7 @@
  *
  *   POST /play     { game, day, player, event? }               -> 204
  *   POST /submit   { game, day, player, score, name?, data? }  -> 204
- *   GET  /board    ?game&day&order=desc|asc&limit=10&player     -> { day, top, total, rank }
+ *   GET  /board    ?game&day&order=desc|asc&limit=10&player[&dist=1] -> { day, top, total, rank[, dist] }
  *   GET  /stats    ?game[&from=YYYY-MM-DD]                      -> daily players + day-7 retention
  *   GET  /geoguessr/team ?a=<userId>[&b=<userId>]               -> ranked team duels snapshot (private overlay only)
  *
@@ -31,6 +31,8 @@ const PLAYER = /^[A-Za-z0-9-]{8,64}$/;
 const EVENT = /^[a-z][a-z0-9_-]{0,23}$/;
 const MAX_BODY = 4096;
 const MAX_DATA = 2048;
+/** Most distinct scores /board?dist=1 returns. */
+const MAX_DIST = 500;
 const GEO_USER = /^[0-9a-f]{24}$/;
 const GEO_TEAMS = "https://www.geoguessr.com/api/v4/ranked-team-duels";
 
@@ -104,7 +106,9 @@ async function submitScore(request: Request, env: Env): Promise<Response> {
   let name: string | null = null;
   if (body.name !== undefined && body.name !== null) {
     if (typeof body.name !== "string") throw new HttpError(400, "name must be text");
-    name = body.name.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 24) || null;
+    name = body.name.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 24) || null;
+    // Names are shown to everyone: no links.
+    if (name && /https?:|:\/\/|www\./i.test(name)) name = null;
   }
 
   let data: string | null = null;
@@ -128,13 +132,18 @@ async function board(url: URL, env: Env): Promise<Response> {
   const asc = q.get("order") === "asc";
   const limit = clampInt(q.get("limit"), 1, 100, 10);
   const player = q.get("player");
+  const withDist = q.get("dist") === "1";
 
   // Whitelisted fragments only; never user input in SQL text.
   const agg = asc ? "MIN" : "MAX";
   const dir = asc ? "ASC" : "DESC";
   const better = asc ? "<" : ">";
+  // The name is the one the player sent last that day (null included, so clearing it works).
   const best = `WITH best AS (
-      SELECT player, ${agg}(score) AS score, MAX(name) AS name, MIN(created_at) AS first_at
+      SELECT player, ${agg}(score) AS score, MIN(created_at) AS first_at,
+        (SELECT s2.name FROM submissions s2
+         WHERE s2.game = ?1 AND s2.day = ?2 AND s2.player = submissions.player
+         ORDER BY s2.id DESC LIMIT 1) AS name
       FROM submissions WHERE game = ?1 AND day = ?2 GROUP BY player
     )`;
 
@@ -158,15 +167,29 @@ async function board(url: URL, env: Env): Promise<Response> {
       ).bind(game, day, player),
     );
   }
+  if (withDist) {
+    // How many players have each best score: the data for a "better than X% of players" chart.
+    // Exact scores, capped, so it suits integer scores best.
+    statements.push(
+      env.DB.prepare(`${best} SELECT score, COUNT(*) AS players FROM best GROUP BY score ORDER BY score ASC LIMIT ${MAX_DIST}`).bind(
+        game,
+        day,
+      ),
+    );
+  }
 
-  const [topRes, totalRes, rankRes] = await env.DB.batch(statements);
+  const results = await env.DB.batch(statements);
+  const [topRes, totalRes] = results;
+  const rankRes = withRank ? results[2] : undefined;
+  const distRes = withDist ? results[withRank ? 3 : 2] : undefined;
   const top = (topRes?.results ?? []) as { player: string; name: string | null; score: number }[];
   const total = Number((totalRes?.results?.[0] as { total?: number } | undefined)?.total ?? 0);
   const rankRow = rankRes?.results?.[0] as { mine: number | null; ahead: number } | undefined;
   const rank = withRank && rankRow && rankRow.mine !== null ? rankRow.ahead + 1 : null;
+  const dist = distRes ? ((distRes.results ?? []) as { score: number; players: number }[]) : undefined;
 
   // No caching: a player who just submitted must see their own score straight away.
-  return json({ day, top, total, rank }, 200, { "cache-control": "no-store" });
+  return json({ day, top, total, rank, ...(dist ? { dist } : {}) }, 200, { "cache-control": "no-store" });
 }
 
 /**

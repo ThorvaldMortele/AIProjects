@@ -57,7 +57,8 @@ export function setup(options: SetupOptions): Daily {
   const day = dayKey();
   const url = options.url ?? globalThis.location?.origin ?? "";
   configureApi({ apiUrl: options.apiUrl ?? config.apiUrl, game });
-  void ping("play", day);
+  // Every call below names its own game, so a second setup() (e.g. a hard mode) can't redirect this one.
+  void ping("play", day, game);
 
   return {
     game,
@@ -70,11 +71,11 @@ export function setup(options: SetupOptions): Daily {
     finish<T>(result: T) {
       saveResult(game, day, result);
       const streak = recordPlay(game, day);
-      void ping("finish", day);
+      void ping("finish", day, game);
       return streak;
     },
-    submit: (score, submitOptions) => submit(score, { day, ...submitOptions }),
-    board: (boardOptions) => board({ day, ...boardOptions }),
+    submit: (score, submitOptions) => submit(score, { day, ...submitOptions, game }),
+    board: (boardOptions) => board({ day, ...boardOptions, game }),
     share: (input) => share(shareText({ title, number: dayNumber(launch, day), url, ...input })),
     countdown: () => formatCountdown(msUntilNextDay()),
   };

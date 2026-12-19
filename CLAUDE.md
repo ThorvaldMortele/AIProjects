@@ -38,8 +38,8 @@ Every release shares one package, one backend, one look and one deploy path.
 ## API
 
 - `POST /play {game, day, player, event}`: one row per player, day and event; duplicates are ignored.
-- `POST /submit {game, day, player, score, name?, data?}`: every score is kept; the board uses each player's best.
-- `GET /board?game&day&order=asc|desc&limit&player`: top list, total, and the player's rank.
+- `POST /submit {game, day, player, score, name?, data?}`: every score is kept; the board uses each player's best, and the name they sent last that day (names with links are dropped).
+- `GET /board?game&day&order=asc|desc&limit&player[&dist=1]`: top list, total, and the player's rank; `dist=1` adds how many players have each best score (for "better than X% of players").
 - `GET /stats?game[&from=YYYY-MM-DD]`: players per day plus the day-7 retention check (20% of first-three-day players return within a week).
 - `GET /geoguessr/team?a=<userId>[&b=<userId>]`: ranked team duels snapshot for the private `games/GeoguessrOverlay` stream tool only (rule 10).
 - `day` must be yesterday, today or tomorrow in UTC. `game` must match `^[a-z0-9][a-z0-9-]{0,39}$`.
