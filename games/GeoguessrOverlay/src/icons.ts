@@ -1,6 +1,6 @@
 /**
  * Rank badges and the streak flame. Drawn for this release (CC0), not GeoGuessr's artwork.
- * Tier names match GeoGuessr's ranked tiers; the colors are this overlay's own.
+ * Tier names match GeoGuessr's ranked tiers; the colors are picked to sit close to GeoGuessr's badges.
  */
 
 export const TIERS = ["Bronze", "Silver", "Gold", "Master", "Champion"] as const;
@@ -10,7 +10,7 @@ const TIER_COLORS: Record<Tier, string> = {
   Bronze: "#d4895a",
   Silver: "#c8d1dc",
   Gold: "#f6c445",
-  Master: "#b58cff",
+  Master: "#e84a6f", // GeoGuessr's Master badge is a reddish pink
   Champion: "#4fd6f0",
 };
 
