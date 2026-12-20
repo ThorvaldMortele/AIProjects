@@ -23,9 +23,11 @@ import { adj, has, matches, subsets } from "./rules";
 
 const TITLE = "Statlas";
 const GAME = "atlas";
+/** The game's home: share links point here, wherever the page was opened (see also index.html). */
+const SITE = "https://playstatlas.com";
 
 // Sends a "play" ping. Never blocks, works offline.
-const daily = setup({ game: GAME, title: TITLE, launch: "2026-12-19" });
+const daily = setup({ game: GAME, title: TITLE, launch: "2026-12-19", url: SITE });
 
 // ---------------------------------------------------------------- GAME
 type Phase = "title" | "blind" | "play" | "scoring" | "shop" | "lesson" | "over" | "win";
@@ -912,7 +914,7 @@ function shareGrid(): string {
 }
 async function shareRun(): Promise<void> {
   const won = S.ph === "win";
-  const text = shareText({ title: TITLE, score: `${S.cleared}/9 rounds${won ? " 🏆" : ""}`, grid: shareGrid(), url: location.origin });
+  const text = shareText({ title: TITLE, score: `${S.cleared}/9 rounds${won ? " 🏆" : ""}`, grid: shareGrid(), url: SITE });
   const outcome = await share(text);
   toast(outcome === "failed" ? "Couldn't copy, sorry" : outcome === "copied" ? "Copied to clipboard" : "Shared");
 }

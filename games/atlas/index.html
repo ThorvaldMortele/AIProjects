@@ -6,14 +6,49 @@
     <title>Statlas</title>
     <meta name="description" content="Statlas is a geography roguelite card game where every card is one of the 197 countries. Each country scores its world rank in a stat like population or median age: complete every route of bordering or same-continent countries without going over the barrier." />
     <meta name="theme-color" content="#0b3d4a" />
+    <link rel="canonical" href="https://playstatlas.com/" />
+    <meta property="og:url" content="https://playstatlas.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Statlas" />
     <meta property="og:description" content="The geography roguelite. 197 countries, every one ranked. Complete the routes and stay under the barrier." />
+    <meta property="og:site_name" content="Statlas" />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebSite", "name": "Statlas", "url": "https://playstatlas.com/" },
+          {
+            "@type": "VideoGame",
+            "name": "Statlas",
+            "url": "https://playstatlas.com/",
+            "description": "A free geography roguelite card game: every card is one of the 197 countries and scores its world rank in a stat. Complete every route without going over the barrier.",
+            "genre": ["Geography", "Card game", "Roguelite"],
+            "gamePlatform": "Web browser",
+            "applicationCategory": "Game",
+            "operatingSystem": "Any",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
+      }
+    </script>
+    <script>
+      // The game lives on playstatlas.com. Its other addresses (www, workers.dev) send players there
+      // first, so the player id and settings, which are kept per address, stay in one place.
+      if (/^(www\.playstatlas\.com|atlas\.[^.]+\.workers\.dev)$/.test(location.hostname)) {
+        location.replace("https://playstatlas.com" + location.pathname + location.search + location.hash);
+      }
+    </script>
   </head>
   <body>
-    <div id="app"><div class="center hero"><h1>Statlas</h1><p class="tag">Loading the world…</p></div></div>
+    <div id="app">
+      <div class="center hero"><h1>Statlas</h1><p class="tag">Loading the world…</p></div>
+      <noscript>
+        <p>Statlas is a geography roguelite card game: every card is one of the 197 countries, ranked in population, area, GDP per person and median age. Statlas needs JavaScript to run.</p>
+      </noscript>
+    </div>
     <div id="fx" aria-hidden="true"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
