@@ -29,6 +29,13 @@
       "port": 5176
     },
     {
+      "name": "passport",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "games/passport", "--", "--port", "5177", "--strictPort"],
+      "env": { "VITE_API_URL": "" },
+      "port": 5177
+    },
+    {
       "name": "hub",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "-w", "hub", "--", "--port", "5174", "--strictPort"],

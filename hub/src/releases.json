@@ -42,5 +42,13 @@
     "launched": "2026-12-20",
     "listed": true,
     "url": "https://github.com/ThorvaldMortele/shrinkray-unity"
+  },
+  {
+    "slug": "passport",
+    "title": "Scrap Passport Forgery",
+    "pitch": "Strip old passports for parts and forge new ones for a queue of clients. Don't get sloppy.",
+    "kind": "game",
+    "launched": "2026-12-20",
+    "listed": true
   }
 ]
