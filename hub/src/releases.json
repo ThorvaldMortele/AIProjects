@@ -33,5 +33,14 @@
     "launched": "2026-12-19",
     "listed": true,
     "url": "https://playstatlas.com"
+  },
+  {
+    "slug": "shrinkray",
+    "title": "Shrinkray",
+    "pitch": "Desktop app for Windows and Linux: see what makes a Unity WebGL build big, and which setting shrinks it.",
+    "kind": "tool",
+    "launched": "2026-12-20",
+    "listed": true,
+    "url": "https://github.com/ThorvaldMortele/shrinkray-unity"
   }
 ]
