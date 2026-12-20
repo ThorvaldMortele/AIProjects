@@ -23,6 +23,14 @@ import { adj, has, matches, subsets } from "./rules";
 
 const TITLE = "Statlas";
 const GAME = "atlas";
+/** True inside another page's frame (the itch.io build): links to other sites open in a new tab. */
+const EMBEDDED = (() => {
+  try {
+    return window.top !== window.self;
+  } catch {
+    return true;
+  }
+})();
 /** The game's home: share links point here, wherever the page was opened (see also index.html). */
 const SITE = "https://playstatlas.com";
 
@@ -616,7 +624,7 @@ function vTitle(): string {
  <div class="menu"><button class="btn hot big2" data-a="start">Start a run</button><button class="btn gold big2" data-a="tut">Tutorial</button><button class="btn ghost" data-a="help">How to play</button><button class="btn ghost" data-a="credits">Credits</button></div>
  <label class="tog" style="justify-content:center;margin-top:10px"><input type="checkbox" id="learner0" data-a="learn" ${S.learner ? "checked" : ""}> Learner mode (show every rank)</label>
  <p class="note">Mockup. Ranks use Our World in Data and REST Countries figures; a few small states use estimates. See Credits for licences.</p>
- <p class="note"><a class="more" href="${esc(config.hubUrl)}">More from ${esc(config.name)}</a></p></div>`;
+ <p class="note"><a class="more" href="${esc(config.hubUrl)}"${EMBEDDED ? ' target="_blank" rel="noopener"' : ""}>More from ${esc(config.name)}</a></p></div>`;
 }
 function vBlind(): string {
   const b = [0, 1, 2]
@@ -861,7 +869,7 @@ addEventListener("keydown", (e) => {
 });
 
 // Flags load after the first draw; the game works without them (cards show the ISO code).
-fetch("/flags.json")
+fetch(import.meta.env.BASE_URL + "flags.json")
   .then((r) => r.json() as Promise<Record<string, string>>)
   .then((m) => {
     for (const k in m) FL[k] = URL.createObjectURL(new Blob([m[k]!], { type: "image/svg+xml" }));

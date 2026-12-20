@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
+    "build:itch": "tsc -p tsconfig.json && vite build --base ./ --outDir dist-itch --emptyOutDir && node ../../scripts/zip-dir.mjs dist-itch statlas-itch.zip",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
     "typecheck": "tsc -p tsconfig.json",
