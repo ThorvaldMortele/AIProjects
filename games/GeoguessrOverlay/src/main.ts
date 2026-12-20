@@ -1,5 +1,5 @@
 /**
- * GeoGuessr Team Duels Overlay. Two pages from one bundle:
+ * GeoGuessr Duels Overlay (ranked team or solo duels). Two pages from one bundle:
  *   /          builder: profiles + modules + colors -> overlay URL, with a live preview
  *   /overlay   the OBS browser source (see overlay.ts)
  *
@@ -12,14 +12,14 @@ import { config, configureApi, copyText, ping } from "@ship/daily";
 import { esc } from "./html";
 import { DEFAULTS, overlayQuery, readOptions, type GamesStyle, type IconStyle, type OverlayOptions } from "./options";
 import { startOverlay } from "./overlay";
-import { fetchTeam, parseUserId, teamLabel } from "./team";
+import { fetchRanked, parseUserId, teamLabel } from "./team";
 
 /** Browser source size suggested for OBS; the preview uses the same. */
 const OBS_WIDTH = 520;
 const OBS_HEIGHT = 320;
 
-const TITLE = "GeoGuessr Team Duels Overlay";
-const PITCH = "Stream overlay: your ranked team duels rating change this session.";
+const TITLE = "GeoGuessr Duels Overlay";
+const PITCH = "Stream overlay: your ranked duels rating change this session, solo or team.";
 
 configureApi({ apiUrl: config.apiUrl, game: "geoguessr-overlay" });
 
@@ -79,10 +79,13 @@ function builder(): void {
     <div class="layout">
       <div class="col col-main">
         <section class="card stack area-profiles">
+          ${choice("mode", "Ranked mode", [["team", "Team duels"], ["solo", "Solo duels"]], DEFAULTS.solo ? "solo" : "team")}
           <label for="me">Your GeoGuessr profile</label>
           <input id="me" autocomplete="off" spellcheck="false" placeholder="https://www.geoguessr.com/user/…" />
-          <label for="mate">Your teammate's profile</label>
-          <input id="mate" autocomplete="off" spellcheck="false" placeholder="Leave empty to follow your best team" />
+          <div class="stack" id="mate-field">
+            <label for="mate">Your teammate's profile</label>
+            <input id="mate" autocomplete="off" spellcheck="false" placeholder="Leave empty to follow your best team" />
+          </div>
           <p class="muted small">Paste profile links or IDs. Open a profile on geoguessr.com and copy the address bar.</p>
         </section>
 
@@ -183,11 +186,14 @@ function builder(): void {
   const color = (id: string) => $<HTMLInputElement>(`#${id}`).value.replace(/^#/, "").toLowerCase();
 
   function settings(): OverlayOptions {
+    const solo = radio("mode") === "solo";
+    const icon = radio("icon") as IconStyle;
     return {
       ...DEFAULTS,
+      solo,
       a: parseUserId(me.value),
-      b: mate.value.trim() ? parseUserId(mate.value) : null,
-      icon: radio("icon") as IconStyle,
+      b: !solo && mate.value.trim() ? parseUserId(mate.value) : null,
+      icon: solo && icon === "team" ? "me" : icon,
       showName: checked("opt-name"),
       showDivision: checked("opt-div"),
       showStreak: checked("opt-streak"),
@@ -213,6 +219,7 @@ function builder(): void {
   function profileProblem(s: OverlayOptions): string | null {
     if (!me.value.trim()) return "Paste your profile link above to get your URL.";
     if (!s.a) return "That profile link has no GeoGuessr ID in it.";
+    if (s.solo) return null;
     if (mate.value.trim() && !s.b) return "That teammate link has no GeoGuessr ID in it.";
     if (s.a === s.b) return "Your teammate's profile is the same as yours.";
     return null;
@@ -227,6 +234,15 @@ function builder(): void {
     $<HTMLInputElement>("#rc").disabled = checked("rc-auto");
     $<HTMLInputElement>("#tc").disabled = checked("tc-auto");
 
+    // Solo: no teammate, no "both players" picture, and the name is yours.
+    const solo = radio("mode") === "solo";
+    $("#mate-field").hidden = solo;
+    const bothPlayers = app.querySelector<HTMLInputElement>('input[name="icon"][value="team"]')!;
+    bothPlayers.closest("label")!.hidden = solo;
+    if (solo && bothPlayers.checked) app.querySelector<HTMLInputElement>('input[name="icon"][value="me"]')!.checked = true;
+    const nameLabel = $<HTMLInputElement>("#opt-name").nextSibling;
+    if (nameLabel) nameLabel.textContent = solo ? " Player name" : " Team name";
+
     const s = settings();
     $("#bga-value").textContent = `${s.bgOpacity}%`;
     const problem = profileProblem(s);
@@ -235,32 +251,37 @@ function builder(): void {
     copyButton.disabled = problem !== null;
 
     // New players: reload the preview. Same players: just send it the new settings.
-    const ids = problem ? "" : `${s.a}|${s.b ?? ""}`;
+    const ids = problem ? `demo|${s.solo}` : `${s.solo}|${s.a}|${s.b ?? ""}`;
     if (ids !== loadedIds) {
       loadedIds = ids;
       const shown: OverlayOptions = problem ? { ...s, a: null, b: null, demo: true } : { ...s, preview: true };
       preview.src = `/overlay?${overlayQuery(shown)}`;
       previewNote.textContent = problem
-        ? "Sample numbers. Paste your profile to see your team."
-        : "Your team, live. Plays here are pretend and don't touch the session in OBS.";
+        ? `Sample numbers. Paste your profile to see ${s.solo ? "your solo rating" : "your team"}.`
+        : `${s.solo ? "Your solo duels" : "Your team"}, live. Plays here are pretend and don't touch the session in OBS.`;
       if (problem) found.hidden = true;
-      else lookUp(s.a!, s.b);
+      else lookUp(s.solo, s.a!, s.b);
     } else {
       preview.contentWindow?.postMessage({ type: "options", query: overlayQuery(s) }, location.origin);
     }
   }
 
-  function lookUp(a: string, b: string | null): void {
+  function lookUp(solo: boolean, a: string, b: string | null): void {
     const current = ++lookupId;
     found.hidden = false;
-    found.textContent = "Looking up your team\u2026";
-    void fetchTeam(a, b).then((result) => {
+    found.textContent = solo ? "Looking you up\u2026" : "Looking up your team\u2026";
+    void fetchRanked(solo, a, b).then((result) => {
       if (current !== lookupId) return;
-      found.textContent = result.ok
-        ? `Found ${teamLabel(result.team)}: ${result.team.rating ?? "placement"}${result.team.divisionName ? `, ${result.team.divisionName}` : ""}.`
-        : result.reason === "no-team"
-          ? `${result.message}. Check both links; the URL works once you've played ranked team duels together.`
-          : `Couldn't check the team (${result.message}). The URL is still fine.`;
+      if (result.ok) {
+        const { rating, divisionName } = result.team;
+        found.textContent = `Found ${teamLabel(result.team)}: ${rating ?? (solo ? "no solo rating yet" : "placement")}${divisionName ? `, ${divisionName}` : ""}.`;
+      } else if (result.reason === "no-team") {
+        found.textContent = `${result.message}. Check both links; the URL works once you've played ranked team duels together.`;
+      } else if (result.reason === "no-player") {
+        found.textContent = `${result.message}. Check the profile link.`;
+      } else {
+        found.textContent = `Couldn't check ${solo ? "your profile" : "the team"} (${result.message}). The URL is still fine.`;
+      }
     });
   }
 

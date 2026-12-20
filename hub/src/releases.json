@@ -9,8 +9,8 @@
   },
   {
     "slug": "geoguessr-overlay",
-    "title": "GeoGuessr Team Duels Overlay",
-    "pitch": "Stream overlay: your ranked team duels rating change this session.",
+    "title": "GeoGuessr Duels Overlay",
+    "pitch": "Stream overlay: your ranked duels rating change this session, solo or team.",
     "kind": "tool",
     "launched": "2026-12-19",
     "listed": false,

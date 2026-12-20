@@ -1,6 +1,7 @@
 /**
- * Ranked team duels data, read through the api Worker's GET /geoguessr/team route.
+ * Ranked duels data, read through the api Worker's GET /geoguessr/team and /geoguessr/solo routes.
  * GeoGuessr sends no CORS headers, so the browser can't ask it directly.
+ * Solo comes in the team shape: the player is the only member and teamId is their user id.
  */
 import { config } from "@ship/daily";
 
@@ -37,13 +38,14 @@ export interface TeamSnapshot {
   gameModeRatings: ModeRatings;
   /** Up to 10 results, newest first (true = win). */
   latestGames: boolean[];
+  /** Null in solo: GeoGuessr doesn't give a solo game count. */
   gamesPlayed: number | null;
   members: Member[];
 }
 
 export type FetchResult =
   | { ok: true; team: TeamSnapshot }
-  | { ok: false; reason: "offline" | "no-team" | "error"; message: string };
+  | { ok: false; reason: "offline" | "no-team" | "no-player" | "error"; message: string };
 
 /** Accepts a profile link (https://www.geoguessr.com/user/<id>, any language prefix) or a bare id. */
 export function parseUserId(input: string): string | null {
@@ -51,22 +53,30 @@ export function parseUserId(input: string): string | null {
   return match ? match[1]!.toLowerCase() : null;
 }
 
-/** Never throws: every failure comes back as { ok: false }. */
-export async function fetchTeam(a: string, b: string | null, apiUrl: string = config.apiUrl): Promise<FetchResult> {
+/**
+ * Your team with `b` (or your best team without it), or with `solo` your own solo duels.
+ * Never throws: every failure comes back as { ok: false }.
+ */
+export async function fetchRanked(
+  solo: boolean,
+  a: string,
+  b: string | null,
+  apiUrl: string = config.apiUrl,
+): Promise<FetchResult> {
   const base = apiUrl.replace(/\/+$/, "");
   if (!base) return { ok: false, reason: "offline", message: "No API set in ship.config.json" };
   const params = new URLSearchParams({ a });
-  if (b) params.set("b", b);
+  if (b && !solo) params.set("b", b);
   try {
-    const res = await fetch(`${base}/geoguessr/team?${params}`, {
+    const res = await fetch(`${base}/geoguessr/${solo ? "solo" : "team"}?${params}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });
     const body = (await res.json().catch(() => null)) as (TeamSnapshot & { error?: string }) | null;
     if (res.status === 404) {
-      return body?.error === "no ranked team"
-        ? { ok: false, reason: "no-team", message: "No ranked team found for these players" }
-        : { ok: false, reason: "error", message: "The API has no GeoGuessr route yet: deploy api/" };
+      if (body?.error === "no ranked team") return { ok: false, reason: "no-team", message: "No ranked team found for these players" };
+      if (body?.error === "no player") return { ok: false, reason: "no-player", message: "No GeoGuessr player with that ID" };
+      return { ok: false, reason: "error", message: "The API is missing this GeoGuessr route: deploy api/" };
     }
     if (!res.ok || !body || typeof body.teamId !== "string") {
       return { ok: false, reason: "error", message: body?.error ?? `API answered ${res.status}` };
@@ -79,5 +89,5 @@ export async function fetchTeam(a: string, b: string | null, apiUrl: string = co
 
 export function teamLabel(team: Pick<TeamSnapshot, "teamName" | "members">): string {
   const nicks = team.members.map((m) => m.nick).filter(Boolean);
-  return team.teamName || nicks.join(" & ") || "Your team";
+  return team.teamName || nicks.join(" & ") || (team.members.length === 1 ? "You" : "Your team");
 }

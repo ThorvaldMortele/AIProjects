@@ -6,6 +6,7 @@
  *   GET  /board    ?game&day&order=desc|asc&limit=10&player[&dist=1] -> { day, top, total, rank[, dist] }
  *   GET  /stats    ?game[&from=YYYY-MM-DD]                      -> daily players + day-7 retention
  *   GET  /geoguessr/team ?a=<userId>[&b=<userId>]               -> ranked team duels snapshot (private overlay only)
+ *   GET  /geoguessr/solo ?a=<userId>                            -> ranked solo duels snapshot, same shape (private overlay only)
  *
  * Bodies are read as text and parsed as JSON, so clients can send
  * text/plain and skip the CORS preflight.
@@ -35,6 +36,8 @@ const MAX_DATA = 2048;
 const MAX_DIST = 500;
 const GEO_USER = /^[0-9a-f]{24}$/;
 const GEO_TEAMS = "https://www.geoguessr.com/api/v4/ranked-team-duels";
+const GEO_SOLO = "https://www.geoguessr.com/api/v4/ranked-system/progress";
+const GEO_USERS = "https://www.geoguessr.com/api/v3/users";
 
 class HttpError extends Error {
   constructor(
@@ -62,6 +65,8 @@ export default {
           return await stats(url, env);
         case "GET /geoguessr/team":
           return await geoguessrTeam(url);
+        case "GET /geoguessr/solo":
+          return await geoguessrSolo(url);
         case "GET /":
           return json({ ok: true, service: "ship-api" });
         default:
@@ -266,18 +271,7 @@ async function geoguessrTeam(url: URL): Promise<Response> {
   if (b === a) throw new HttpError(400, "a and b must be two different players");
 
   const upstream = b ? `${GEO_TEAMS}/teams/?userId=${a}&userId=${b}` : `${GEO_TEAMS}/best/${a}`;
-  let res: Response;
-  try {
-    res = await fetch(upstream, {
-      headers: { accept: "application/json", "user-agent": "ship-api/1.0 (private stream overlay)" },
-      signal: AbortSignal.timeout(8000),
-      // Overlays polling the same team share one upstream call. Shorter than the overlay's
-      // 15-second check, so every check gets an answer fetched since the last one.
-      cf: { cacheTtl: 10, cacheEverything: true },
-    });
-  } catch {
-    throw new HttpError(502, "GeoGuessr did not answer");
-  }
+  const res = await geoGet(upstream, 10);
   // 204: these two players have no ranked team together.
   if (res.status === 204 || res.status === 404) throw new HttpError(404, "no ranked team");
   if (!res.ok) throw new HttpError(502, `GeoGuessr answered ${res.status}`);
@@ -286,6 +280,56 @@ async function geoguessrTeam(url: URL): Promise<Response> {
   const team = b ? body : body?.currentBestTeam;
   if (!team || typeof team.teamId !== "string") throw new HttpError(404, "no ranked team");
   return json(trimTeam(team), 200, { "cache-control": "no-store" });
+}
+
+/**
+ * Ranked solo duels for the same overlay, in the team reply's shape with the player as the only
+ * member (teamId is the user id). GeoGuessr's solo data has no game count, so gamesPlayed is null.
+ * Its ranked endpoint answers even for ids that don't exist; the profile is what says 404.
+ */
+async function geoguessrSolo(url: URL): Promise<Response> {
+  const a = need(url.searchParams.get("a")?.toLowerCase(), GEO_USER, "a");
+  const [progress, profile] = await Promise.all([
+    geoGet(`${GEO_SOLO}/${a}`, 10),
+    // Name and picture rarely change. The overlay works without them, so a failure here is fine.
+    geoGet(`${GEO_USERS}/${a}`, 300).catch(() => null),
+  ]);
+  if (profile?.status === 404) throw new HttpError(404, "no player");
+  if (!progress.ok) throw new HttpError(502, `GeoGuessr answered ${progress.status}`);
+
+  type Solo = Omit<GeoTeam, "teamId" | "teamName" | "gamesPlayed" | "members">;
+  const body = (await progress.json().catch(() => null)) as Solo | null;
+  if (!body || typeof body !== "object") throw new HttpError(502, "GeoGuessr sent no ranked data");
+  const user = profile?.ok
+    ? ((await profile.json().catch(() => null)) as { nick?: unknown; countryCode?: unknown; pin?: { url?: unknown } } | null)
+    : null;
+  const team = trimTeam({
+    teamId: a,
+    teamName: null,
+    rating: body.rating,
+    divisionName: body.divisionName,
+    tier: body.tier,
+    gameModeRatings: body.gameModeRatings,
+    latestGames: body.latestGames,
+    gamesPlayed: null,
+    members: [{ userId: a, nick: user?.nick, countryCode: user?.countryCode, avatar: user?.pin?.url }],
+  });
+  return json(team, 200, { "cache-control": "no-store" });
+}
+
+/** GET from GeoGuessr's API. Cloudflare caches the answer for `cacheTtl` seconds. */
+async function geoGet(upstream: string, cacheTtl: number): Promise<Response> {
+  try {
+    return await fetch(upstream, {
+      headers: { accept: "application/json", "user-agent": "ship-api/1.0 (private stream overlay)" },
+      signal: AbortSignal.timeout(8000),
+      // Overlays polling the same player or team share one upstream call. 10 s is shorter than the
+      // overlay's 15-second check, so every check gets an answer fetched since the last one.
+      cf: { cacheTtl, cacheEverything: true },
+    });
+  } catch {
+    throw new HttpError(502, "GeoGuessr did not answer");
+  }
 }
 
 interface GeoTeam {

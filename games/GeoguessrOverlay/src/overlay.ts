@@ -1,5 +1,5 @@
 /**
- * The OBS browser source: polls the team's rating and shows the change since the session started.
+ * The OBS browser source: polls the team's (or in solo, your) rating and shows the change since the session started.
  * The session lives in this browser's localStorage, so it survives OBS restarts and scene switches.
  * Double-click it (OBS: right-click the source > Interact) or press R to start a new session.
  *
@@ -20,7 +20,7 @@ import {
   updateSession,
   type Session,
 } from "./session";
-import { avatarUrl, fetchTeam, MODES, teamLabel, type Member, type TeamSnapshot } from "./team";
+import { avatarUrl, fetchRanked, MODES, teamLabel, type Member, type TeamSnapshot } from "./team";
 
 type Rgb = [number, number, number];
 
@@ -47,9 +47,11 @@ export function startOverlay(root: HTMLElement, initial: OverlayOptions): void {
     border: parseHex(theme.getPropertyValue("--border")) ?? ([46, 51, 60] as Rgb),
   };
 
-  const key = `geoguessr-overlay:session:${[a ?? "demo", options.b ?? "best"].sort().join("-")}`;
+  const key = options.solo
+    ? `geoguessr-overlay:session:solo-${a ?? "demo"}`
+    : `geoguessr-overlay:session:${[a ?? "demo", options.b ?? "best"].sort().join("-")}`;
   const saved = options.demo || options.preview ? null : readJson<Frame | null>(key, null);
-  let frame: Frame | null = options.demo ? demoFrame() : saved?.session?.version === 1 && saved.team ? saved : null;
+  let frame: Frame | null = options.demo ? demoFrame(options.solo) : saved?.session?.version === 1 && saved.team ? saved : null;
   let error: string | null = null;
   let note: Note | null = null;
   let lastHtml = "";
@@ -64,7 +66,7 @@ export function startOverlay(root: HTMLElement, initial: OverlayOptions): void {
   function paint(prev: Frame | null = null, events: OverlayEvent[] = []): void {
     const html = frame
       ? view(frame, options, colors, error, note)
-      : `<div class="ov-card"><p class="ov-note">${esc(error ?? "Loading team\u2026")}</p></div>`;
+      : `<div class="ov-card"><p class="ov-note">${esc(error ?? "Loading\u2026")}</p></div>`;
     if (html === lastHtml && events.length === 0) return;
     root.innerHTML = html;
     lastHtml = html;
@@ -101,7 +103,7 @@ export function startOverlay(root: HTMLElement, initial: OverlayOptions): void {
 
   const tick = async () => {
     if (a && !options.demo && !simulated) {
-      const result = await fetchTeam(a, options.b);
+      const result = await fetchRanked(options.solo, a, options.b);
       if (result.ok && !simulated) {
         const session = updateSession(frame?.session ?? null, result.team, Date.now(), options.gapHours * 3_600_000);
         error = null;
@@ -143,7 +145,7 @@ export function startOverlay(root: HTMLElement, initial: OverlayOptions): void {
       tier,
       divisionName: kind === "rankup" ? tier : t.divisionName,
       rating: (t.rating ?? 1000) + delta,
-      gamesPlayed: (t.gamesPlayed ?? 0) + 1,
+      gamesPlayed: t.gamesPlayed === null ? null : t.gamesPlayed + 1,
       latestGames: [win, ...t.latestGames].slice(0, 10),
       gameModeRatings: { ...t.gameModeRatings, standardDuels: (t.gameModeRatings.standardDuels ?? 1000) + delta },
     };
@@ -156,7 +158,8 @@ export function startOverlay(root: HTMLElement, initial: OverlayOptions): void {
       const data = event.data as { type?: unknown; query?: unknown; kind?: unknown } | null;
       if (data?.type === "options" && typeof data.query === "string") {
         const next = readOptions(new URLSearchParams(data.query));
-        options = { ...next, a: options.a, b: options.b, preview: options.preview, demo: options.demo };
+        // Who is shown and where the data comes from stay as loaded; the builder reloads the preview for those.
+        options = { ...next, solo: options.solo, a: options.a, b: options.b, preview: options.preview, demo: options.demo };
         lastValues = new Map(); // a settings change is not news: no pops
         paint();
       } else if (data?.type === "simulate" && (data.kind === "win" || data.kind === "loss" || data.kind === "rankup")) {
@@ -251,7 +254,7 @@ function iconHtml(o: OverlayOptions, team: TeamSnapshot): string {
   if (o.icon === "rank") return `<div class="ov-icon" data-k="tier" data-v="${esc(team.tier ?? "")}">${badgeSvg(team.tier)}</div>`;
   const me = team.members.find((m) => m.userId && m.userId === o.a) ?? team.members[0];
   const mate = team.members.find((m) => m !== me);
-  const people = o.icon === "team" ? [me, mate] : [me];
+  const people = o.icon === "team" && mate ? [me, mate] : [me];
   return `<div class="ov-icon ov-avatars ov-avatars-${people.length}">${people.map(avatarHtml).join("")}</div>`;
 }
 
@@ -354,21 +357,19 @@ function parseHex(value: string): Rgb | null {
   return [0, 2, 4].map((i) => Number.parseInt(full.slice(i, i + 2), 16)) as Rgb;
 }
 
-function demoFrame(): Frame {
+function demoFrame(solo: boolean): Frame {
   const deltas = [16, 14, -12, 18, -13, 15, 9];
+  const you = { userId: null, nick: "You", countryCode: null, avatar: null };
   const team: TeamSnapshot = {
     teamId: "demo",
-    teamName: "You & Teammate",
+    teamName: solo ? null : "You & Teammate",
     rating: 1289,
     divisionName: "Gold",
     tier: "Gold",
     gameModeRatings: { standardDuels: 1301, noMoveDuels: 1262, nmpzDuels: 1275 },
     latestGames: deltas.map((d) => d > 0).reverse(),
-    gamesPlayed: 140,
-    members: [
-      { userId: null, nick: "You", countryCode: null, avatar: null },
-      { userId: null, nick: "Teammate", countryCode: null, avatar: null },
-    ],
+    gamesPlayed: solo ? null : 140,
+    members: solo ? [you] : [you, { userId: null, nick: "Teammate", countryCode: null, avatar: null }],
   };
   const session: Session = {
     ...startSession(team, 0),

@@ -7,12 +7,14 @@ export type IconStyle = "rank" | "me" | "team" | "none";
 export type GamesStyle = "delta" | "dots" | "letters";
 
 export interface OverlayOptions {
+  /** Solo duels instead of team duels. */
+  solo: boolean;
   /** Your GeoGuessr user id. */
   a: string | null;
-  /** Teammate's user id. Null: follow your highest-rated team. */
+  /** Teammate's user id. Null: follow your highest-rated team. Unused in solo. */
   b: string | null;
 
-  /** Rank badge, your profile picture, both players' pictures, or nothing. */
+  /** Rank badge, your profile picture, both players' pictures (team only), or nothing. */
   icon: IconStyle;
   showName: boolean;
   showDivision: boolean;
@@ -48,6 +50,7 @@ export interface OverlayOptions {
 }
 
 export const DEFAULTS: OverlayOptions = {
+  solo: false,
   a: null,
   b: null,
   icon: "rank",
@@ -85,6 +88,7 @@ type BoolKey = {
 
 /** URL parameter for each on/off setting. */
 const FLAGS: [string, BoolKey][] = [
+  ["solo", "solo"],
   ["name", "showName"],
   ["div", "showDivision"],
   ["record", "showRecord"],
@@ -145,7 +149,7 @@ export function readOptions(params: URLSearchParams): OverlayOptions {
 export function overlayQuery(options: OverlayOptions): string {
   const params = new URLSearchParams();
   if (options.a) params.set("a", options.a);
-  if (options.b) params.set("b", options.b);
+  if (options.b && !options.solo) params.set("b", options.b);
   if (options.icon !== DEFAULTS.icon) params.set("icon", options.icon);
   for (const [key, field] of FLAGS) {
     if (options[field] !== DEFAULTS[field]) params.set(key, options[field] ? "1" : "0");

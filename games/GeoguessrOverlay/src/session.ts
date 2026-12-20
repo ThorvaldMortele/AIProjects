@@ -27,6 +27,8 @@ export interface Session {
   losses: number;
   /** Most recent last, capped at MAX_GAMES. */
   games: SessionGame[];
+  /** latestGames from the last poll (newest first), to count solo games. Missing in older saves. */
+  latestGames?: boolean[];
 }
 
 export const MAX_GAMES = 20;
@@ -46,6 +48,7 @@ export function startSession(team: TeamSnapshot, now: number): Session {
     wins: 0,
     losses: 0,
     games: [],
+    latestGames: [...team.latestGames],
   };
 }
 
@@ -65,6 +68,7 @@ export function updateSession(prev: Session | null, team: TeamSnapshot, now: num
     gamesPlayed: team.gamesPlayed ?? prev.gamesPlayed,
     startModes: { ...prev.startModes },
     games: [...prev.games],
+    latestGames: [...team.latestGames],
   };
 
   // Placement games just ended: the first rating becomes the starting point.
@@ -74,16 +78,18 @@ export function updateSession(prev: Session | null, team: TeamSnapshot, now: num
     if (next.startModes[key] === null) next.startModes[key] = team.gameModeRatings[key];
   }
 
-  const newGames = prev.gamesPlayed !== null && team.gamesPlayed !== null ? team.gamesPlayed - prev.gamesPlayed : 0;
+  const counted = prev.gamesPlayed !== null && team.gamesPlayed !== null;
+  const newGames = counted ? team.gamesPlayed! - prev.gamesPlayed! : uncountedNewGames(prev, team);
   if (newGames > 0) {
-    const known = Math.min(newGames, team.latestGames.length);
     const delta =
       newGames === 1 && team.rating !== null && next.ratingAtLastGame !== null
         ? team.rating - next.ratingAtLastGame
         : null;
-    // latestGames is newest first; the session list is oldest first.
-    for (let i = known - 1; i >= 0; i--) {
-      const win = team.latestGames[i]!;
+    // latestGames is newest first; the session list is oldest first. Without a game count
+    // (solo), one game's result comes from the rating, which can update a poll before the list.
+    const results = !counted && newGames === 1 && delta ? [delta > 0] : team.latestGames.slice(0, newGames);
+    for (let i = results.length - 1; i >= 0; i--) {
+      const win = results[i]!;
       next.games.push({ win, delta });
       if (win) next.wins++;
       else next.losses++;
@@ -93,6 +99,30 @@ export function updateSession(prev: Session | null, team: TeamSnapshot, now: num
     next.lastActivityAt = now;
   }
   return next;
+}
+
+/**
+ * New games when GeoGuessr gives no game count (solo duels). A rating change means a game ended,
+ * and how far the last-10 list moved says how many. The list never counts a game on its own:
+ * it can update a poll after the rating, and that would count the game twice.
+ * Only during placement games, with no rating yet, does the list decide.
+ */
+function uncountedNewGames(prev: Session, team: TeamSnapshot): number {
+  const shift = listShift(prev.latestGames ?? [], team.latestGames);
+  if (team.rating === null) return prev.rating === null ? shift : 0; // rating gone (new season): no game
+  return team.rating !== prev.rating ? Math.max(1, shift) : 0;
+}
+
+/**
+ * How many results were put in front of `prev` to make `next` (both newest first, up to 10 long).
+ * 0 when nothing changed.
+ */
+export function listShift(prev: readonly boolean[], next: readonly boolean[]): number {
+  if (prev.length === next.length && prev.every((win, i) => win === next[i])) return 0;
+  for (let k = 1; k <= next.length; k++) {
+    if (next.slice(k).every((win, i) => i >= prev.length || win === prev[i])) return k;
+  }
+  return 0;
 }
 
 /** Wins in a row at the end of the session. */

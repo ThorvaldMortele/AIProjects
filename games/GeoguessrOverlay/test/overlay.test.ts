@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { detectEvents, type Frame } from "../src/events";
 import { asTier, badgeSvg, tierColor, tierIndex } from "../src/icons";
 import { DEFAULTS, overlayQuery, readOptions } from "../src/options";
-import { currentStreak, formatDelta, sessionDelta, startSession, updateSession } from "../src/session";
-import { parseUserId, type TeamSnapshot } from "../src/team";
+import { currentStreak, formatDelta, listShift, sessionDelta, startSession, updateSession } from "../src/session";
+import { parseUserId, teamLabel, type TeamSnapshot } from "../src/team";
 
 const HOUR = 3_600_000;
 const GAP = 4 * HOUR;
@@ -22,6 +22,83 @@ function snap(overrides: Partial<TeamSnapshot> = {}): TeamSnapshot {
     ...overrides,
   };
 }
+
+/** Solo duels come in the team shape: one member, no game count. */
+function solo(overrides: Partial<TeamSnapshot> = {}): TeamSnapshot {
+  return snap({
+    teamId: "aaaaaaaaaaaaaaaaaaaaaaaa",
+    teamName: null,
+    gamesPlayed: null,
+    latestGames: [true, false, true, true],
+    members: [{ userId: "aaaaaaaaaaaaaaaaaaaaaaaa", nick: "Blinky", countryCode: "fr", avatar: null }],
+    ...overrides,
+  });
+}
+
+describe("solo sessions (no game count)", () => {
+  it("counts a game when the rating changes, with the result from the rating", () => {
+    let s = updateSession(null, solo(), 0, GAP);
+    s = updateSession(s, solo({ rating: 1516, latestGames: [true, true, false, true, true] }), 1, GAP);
+    s = updateSession(s, solo({ rating: 1503, latestGames: [false, true, true, false, true, true] }), 2, GAP);
+    expect(s.games).toEqual([
+      { win: true, delta: 16 },
+      { win: false, delta: -13 },
+    ]);
+    expect([s.wins, s.losses]).toEqual([1, 1]);
+  });
+
+  it("counts a game once when the last-10 list updates a check after the rating", () => {
+    let s = updateSession(null, solo(), 0, GAP);
+    s = updateSession(s, solo({ rating: 1490 }), 1, GAP); // rating moved, list not yet
+    s = updateSession(s, solo({ rating: 1490, latestGames: [false, true, false, true, true] }), 2, GAP);
+    expect(s.games).toEqual([{ win: false, delta: -10 }]);
+  });
+
+  it("counts a game once when the list updates a check before the rating", () => {
+    let s = updateSession(null, solo(), 0, GAP);
+    s = updateSession(s, solo({ latestGames: [true, true, false, true, true] }), 1, GAP);
+    expect(s.games).toEqual([]);
+    s = updateSession(s, solo({ rating: 1512, latestGames: [true, true, false, true, true] }), 2, GAP);
+    expect(s.games).toEqual([{ win: true, delta: 12 }]);
+  });
+
+  it("reads several games between two checks from the list", () => {
+    let s = updateSession(null, solo(), 0, GAP);
+    s = updateSession(s, solo({ rating: 1504, latestGames: [true, false, true, false, true, true] }), 1, GAP);
+    expect(s.games).toEqual([
+      { win: false, delta: null },
+      { win: true, delta: null },
+    ]);
+  });
+
+  it("counts placement games from the list, and none when a new season clears the rating", () => {
+    let s = updateSession(null, solo({ rating: null, latestGames: [] }), 0, GAP);
+    s = updateSession(s, solo({ rating: null, latestGames: [true] }), 1, GAP);
+    s = updateSession(s, solo({ rating: null, latestGames: [false, true] }), 2, GAP);
+    expect(s.games.map((g) => g.win)).toEqual([true, false]);
+
+    let rated = updateSession(null, solo(), 0, GAP);
+    rated = updateSession(rated, solo({ rating: null, latestGames: [] }), 1, GAP);
+    expect(rated.games).toEqual([]);
+  });
+
+  it("is labelled with the player's name", () => {
+    expect(teamLabel(solo())).toBe("Blinky");
+    expect(teamLabel(solo({ members: [{ userId: null, nick: null, countryCode: null }] }))).toBe("You");
+  });
+});
+
+describe("listShift", () => {
+  it("finds how many results were added in front", () => {
+    expect(listShift([true, false], [true, false])).toBe(0);
+    expect(listShift([true, false, true], [false, true, false, true])).toBe(1);
+    expect(listShift([true, true, true], [false, false, true, true, true])).toBe(2);
+    expect(listShift([], [true])).toBe(1);
+    // A full list of 10 drops its oldest result as a new one comes in.
+    const ten = [true, false, true, true, false, true, false, false, true, true];
+    expect(listShift(ten, [false, ...ten.slice(0, 9)])).toBe(1);
+  });
+});
 
 describe("session", () => {
   it("starts at the current rating with nothing played", () => {
@@ -148,6 +225,13 @@ describe("overlay options", () => {
       "a=5b51062a4010740f7cd91dd5&b=62f0c9a9822a3f816d659d84&icon=team&div=0&wr=1&modes=1&md=0&anim=0" +
         "&sf=3&gs=dots&gn=5&bg=112233&bga=60&rc=ff0000&tc=00ff00&gap=6",
     );
+    expect(readOptions(new URLSearchParams(query))).toEqual(options);
+  });
+
+  it("round-trips solo, and leaves the teammate out of a solo URL", () => {
+    const options = { ...DEFAULTS, solo: true, a: "5b51062a4010740f7cd91dd5", icon: "me" as const };
+    const query = overlayQuery({ ...options, b: "62f0c9a9822a3f816d659d84" });
+    expect(query).toBe("a=5b51062a4010740f7cd91dd5&icon=me&solo=1");
     expect(readOptions(new URLSearchParams(query))).toEqual(options);
   });
 
