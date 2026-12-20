@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Statlas itch.io page preview</title>
+<meta name="claude:search" content="A preview of the itch.io store page for Statlas, a geography roguelite deck builder where every card is a country. It shows the banner, game description with illustrated section images, a screenshot sidebar with a gameplay GIF, and the cover at browse-grid size, on a dark ocean-teal theme with yellow and coral accents. Click a screenshot to open it large, like the itch.io overlay.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#062229 url(background/background-1920x1080.jpg) center top/cover fixed no-repeat;font:15px/1.55 Rubik,system-ui,sans-serif;color:#eaf6f7}
+.note{max-width:960px;margin:0 auto;padding:10px 16px;font-size:13px;color:#a3cbd0}
+.wrap{max-width:960px;margin:0 auto 60px;background:#0b3d4a;border:1px solid #11596b;box-shadow:0 0 40px #0008}
+.banner img{display:block;width:100%}
+.cols{display:flex;gap:20px;padding:20px}
+.details{flex:0 1 560px;min-width:0}
+.details img{max-width:100%;display:block;margin:14px 0}
+.details h1,.details p,.details ul{margin:10px 0}
+.side{flex:0 0 347px;display:flex;flex-direction:column;gap:10px}
+.side img{width:100%;display:block;border-radius:4px;cursor:zoom-in}
+.buy{display:inline-block;background:#ff5a3c;color:#fff;font-weight:800;padding:10px 18px;border-radius:4px;margin:8px 0}
+a{color:#ffd84a}
+.info{font-size:13px;color:#a3cbd0;border-top:1px solid #11596b;padding-top:10px;margin-top:20px}
+.grid{max-width:960px;margin:0 auto 40px;padding:0 16px}
+.grid h2{font-weight:800}
+.cov{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.cov figure{margin:0;color:#a3cbd0;font-size:13px}
+@media(max-width:943px){.cols{flex-direction:column-reverse}.side{flex-basis:auto;flex-direction:row;overflow-x:auto}.side img{width:300px}}
+#ov{position:fixed;inset:0;background:#000d;display:none;place-items:center;z-index:9}#ov img{max-width:94vw;max-height:94vh}
+</style></head><body>
+<p class="note">Preview of how the Statlas kit sits on an itch.io game page: 960 px column, banner on top, Details at 560 px, screenshot sidebar at 347 px. Click a screenshot to open it like itch's overlay.</p>
+<div class="wrap">
+ <div class="banner"><img src="banner/banner-1920x600.png" alt="Statlas banner"></div>
+ <div class="cols">
+  <div class="details">
+   <img src="body-images/header-how-to-play.png" alt="How to play">
+   <p><b>Statlas</b> is a single-player roguelite card game where every card is one of the world's 197 countries.</p>
+   <p>Each round calls a census: Population, Area, GDP per Person or Median Age. Every country scores its world rank in that stat, so <b>#1 costs 1 point and #197 costs 197</b>. Play cards to complete every route on the board, such as <i>Neighbours</i>, <i>Bloc of 3</i> or <i>Lone Nation</i>, and keep your total under the barrier. Go over, and the run is over.</p>
+   <img src="body-images/feature-ranks.png" alt=""><img src="body-images/feature-routes.png" alt="">
+   <img src="body-images/header-features.png" alt="Features">
+   <ul>
+    <li><b>197 real countries</b>, all 193 UN members plus Vatican City, Palestine, Kosovo and Taiwan.</li>
+    <li><b>Four census stats</b> that turn your hand upside down each round. Russia costs 1 point on Area but 54 on GDP per Person.</li>
+    <li><b>Wombo combos</b>: one clever play can finish two routes at once and pays a cash bonus.</li>
+    <li><b>Boons and hazards</b>: every round deals one of each, and each expedition ends with a boss hazard.</li>
+    <li><b>The post office</b>: spend your winnings on postcards, in four rarities from Common to Legendary.</li>
+    <li><b>Three expeditions, nine rounds</b>, with Detours when you're stuck and a postmark bonus for routes that connect.</li>
+   </ul>
+   <img src="body-images/feature-combos.png" alt=""><img src="body-images/feature-mods.png" alt=""><img src="body-images/feature-postcards.png" alt="">
+   <img src="body-images/header-learn-the-world.png" alt="Learn the world">
+   <p>Statlas teaches without quizzing. A guided tutorial walks you through the rules, and <b>Learner mode</b> shows every rank on every card. Play a few runs and you'll know that Nigeria is the 6th most populous country, and that tiny Liechtenstein tops the world for GDP per person.</p>
+   <img src="body-images/feature-learn.png" alt="">
+   <img src="body-images/header-credits.png" alt="Credits">
+   <p style="font-size:13px">Game design and direction by Vincent. Population, median age and GDP per person from Our World in Data (CC BY 4.0). Area, continents and borders from mledoze/countries (ODbL 1.0). Flags from country-flag-icons (MIT).</p>
+   <span class="buy">Run game</span>
+   <div class="info">Genre: Card Game · Tags: roguelite, deck-building, geography, educational · Platform: HTML5</div>
+  </div>
+  <div class="side">
+   <img src="gif/gameplay-960.gif" alt="Gameplay GIF">
+   <img src="screenshots/screenshot-1-wombo.png" alt=""><img src="screenshots/screenshot-2-neighbours.png" alt="">
+   <img src="screenshots/screenshot-3-learner.png" alt=""><img src="screenshots/screenshot-4-expedition.png" alt=""><img src="screenshots/screenshot-5-postoffice.png" alt="">
+  </div>
+ </div>
+</div>
+<div class="grid"><h2>Cover image in browse lists</h2><div class="cov">
+ <figure><img src="cover/cover-1260x1000.png" width="315" height="250" alt="Cover"><figcaption>315×250, itch browse grid</figcaption></figure>
+ <figure><img src="cover/cover-1260x1000.png" width="630" height="500" alt="Cover large"><figcaption>630×500, recommended size</figcaption></figure></div></div>
+<div id="ov"><img alt=""></div>
+<script>
+const ov=document.getElementById('ov');document.querySelectorAll('.side img').forEach(i=>i.addEventListener('click',()=>{ov.firstElementChild.src=i.src;ov.style.display='grid'}));ov.addEventListener('click',()=>ov.style.display='none');
+</script></body></html>
