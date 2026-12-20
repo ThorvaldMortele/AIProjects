@@ -5,7 +5,13 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
-  }
-  // Custom domain, once you have one:
-  // "routes": [{ "pattern": "passport.yourdomain.com", "custom_domain": true }]
+  },
+  // Lives on its own domain (bought on Cloudflare Registrar). Wrangler creates the DNS records
+  // and certificates for these on deploy, so the domain must be in this Cloudflare account first.
+  "routes": [
+    { "pattern": "playvisaversa.com", "custom_domain": true },
+    { "pattern": "www.playvisaversa.com", "custom_domain": true }
+  ],
+  // Keep passport.<account>.workers.dev answering: index.html sends visitors on to playvisaversa.com.
+  "workers_dev": true
 }

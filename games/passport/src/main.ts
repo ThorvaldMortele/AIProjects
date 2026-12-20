@@ -16,4 +16,7 @@
  */
 import { setup } from "@ship/daily";
 
-setup({ game: "passport", title: "Visa Versa", launch: "2026-12-20" });
+/** The game's home: share links point here, wherever the page was opened (see also index.html). */
+const SITE = "https://playvisaversa.com";
+
+setup({ game: "passport", title: "Visa Versa", launch: "2026-12-20", url: SITE });
