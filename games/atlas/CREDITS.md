@@ -1,6 +1,6 @@
-# Atlas (games/atlas): assets and licenses
+# Statlas (games/atlas): assets and licenses
 
-Ported from the original single-file Atlas build made for the ship-a-thon weekend. Game design and direction by Vincent.
+Statlas was first called Atlas. Ported from the original single-file Atlas build made for the ship-a-thon weekend. Game design and direction by Vincent.
 
 | Asset | Source | License |
 | --- | --- | --- |

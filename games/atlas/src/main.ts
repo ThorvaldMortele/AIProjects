@@ -1,5 +1,5 @@
 /**
- * Atlas: the geography roguelite. A port of the original single-file build
+ * Statlas: the geography roguelite. A port of the original single-file build
  * (made for the ship-a-thon weekend) onto the shared setup. The game, its
  * rules, numbers, text and look are unchanged.
  *
@@ -7,6 +7,9 @@
  * can play as many as you like. Around the game it uses the shared pieces:
  * the play ping, a finish ping and a score submit per run (rounds cleared),
  * spoiler-free share text and today's best runs.
+ *
+ * The game was first called Atlas: its folder, Worker, game id and storage keys keep that
+ * name, so scores and settings carry over.
  */
 import "@ship/daily/theme.css";
 import "@fontsource-variable/rubik/wght.css";
@@ -18,7 +21,7 @@ import {
 } from "./data";
 import { adj, has, matches, subsets } from "./rules";
 
-const TITLE = "Atlas";
+const TITLE = "Statlas";
 const GAME = "atlas";
 
 // Sends a "play" ping. Never blocks, works offline.
@@ -568,7 +571,7 @@ function card(iso: string, cls = "", i?: number, delay?: number): string {
 }
 function hud(): string {
   const L = T();
-  return `<header class="hud"><span class="logo">${LOGO}Atlas</span><span class="where">${L ? "Tutorial " + (S.tut! + 1) + " of " + TUT.length + " · " + L.t : "Expedition " + (S.ante + 1) + " of 3 · " + EXP[S.ante] + " · " + RNAME[S.rd] + " round"}</span><span class="sp"></span>
+  return `<header class="hud"><span class="logo">${LOGO}${TITLE}</span><span class="where">${L ? "Tutorial " + (S.tut! + 1) + " of " + TUT.length + " · " + L.t : "Expedition " + (S.ante + 1) + " of 3 · " + EXP[S.ante] + " · " + RNAME[S.rd] + " round"}</span><span class="sp"></span>
  ${L ? "" : `<label class="tog"><input type="checkbox" id="learner" data-a="learn" ${S.learner ? "checked" : ""}> Learner mode</label>`}<span class="money" id="money">$${S.money}</span>
  <button class="icon" data-a="mute" aria-label="${muted ? "Sound on" : "Sound off"}" title="${muted ? "Sound on" : "Sound off"}">${muted ? "♪̸" : "♪"}</button><button class="icon" data-a="help" aria-label="How to play">?</button>
  <button class="btn ghost" data-a="endask">${L ? "Leave tutorial" : "End run"}</button></header>`;
@@ -606,7 +609,7 @@ function vTitle(): string {
     })
     .join("");
   S.stat = keep;
-  return `<div class="center hero"><div class="mark">${LOGO}</div><h1>Atlas</h1><p class="tag">The geography roguelite. 197 countries, every one ranked. Complete the routes, stay under the barrier, and learn the world as you go.</p>
+  return `<div class="center hero"><div class="mark">${LOGO}</div><h1>${TITLE}</h1><p class="tag">The geography roguelite. 197 countries, every one ranked. Complete the routes, stay under the barrier, and learn the world as you go.</p>
  <div class="fan">${fan}</div>
  <div class="menu"><button class="btn hot big2" data-a="start">Start a run</button><button class="btn gold big2" data-a="tut">Tutorial</button><button class="btn ghost" data-a="help">How to play</button><button class="btn ghost" data-a="credits">Credits</button></div>
  <label class="tog" style="justify-content:center;margin-top:10px"><input type="checkbox" id="learner0" data-a="learn" ${S.learner ? "checked" : ""}> Learner mode (show every rank)</label>
@@ -734,7 +737,7 @@ function vModal(): string {
  <div class="actions"><button class="btn hot" data-a="close">Got it</button></div></div></div>`;
   if (S.modal === "credits")
     return `<div class="modal" data-a="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="Credits"><h2>Credits</h2>
- <h3>Atlas</h3><p>Game design and direction by Vincent.</p>
+ <h3>${TITLE}</h3><p>Game design and direction by Vincent.</p>
  <h3>Country data</h3>
  <p><b>Population, median age and GDP per person (PPP)</b> from <a href="https://ourworldindata.org" target="_blank" rel="noopener">Our World in Data</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Underlying sources: UN World Population Prospects and the World Bank.</p>
  <p><b>Area, continents, land borders and landlocked status</b> from <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener">mledoze/countries</a> (REST Countries), made available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License (ODbL) 1.0</a>.</p>
