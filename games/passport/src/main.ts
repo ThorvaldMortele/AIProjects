@@ -1,5 +1,5 @@
 /**
- * Scrap Passport Forgery: a back-room forgery sim. Strip used passports for
+ * Visa Versa (first called Scrap Passport Forgery): a back-room forgery sim. Strip used passports for
  * parts and rebuild them for clients, under rules that tighten every day.
  *
  * The game itself is a prebuilt PixiJS bundle (`public/game.js`, loaded by
@@ -16,4 +16,4 @@
  */
 import { setup } from "@ship/daily";
 
-setup({ game: "passport", title: "Scrap Passport Forgery", launch: "2026-12-20" });
+setup({ game: "passport", title: "Visa Versa", launch: "2026-12-20" });
