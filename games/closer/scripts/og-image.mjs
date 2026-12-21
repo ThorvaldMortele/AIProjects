@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { geoDistance, geoGraticule10, geoOrthographic, geoPath } from "d3-geo";
+import sharp from "sharp"; // comes with wrangler
 import { feature } from "topojson-client";
 
 const [resvgPath] = process.argv.slice(2);
@@ -177,9 +178,11 @@ ${logo(72, 70, 64)}
 <text x="201" y="560" font-family="${MONO}" font-size="24" font-weight="600" text-anchor="middle" fill="${C.accent}">flightdle.com</text>
 </svg>`;
 
-const png = new Resvg(svg, {
+const full = new Resvg(svg, {
   fitTo: { mode: "width", value: W },
   font: { loadSystemFonts: true, defaultFontFamily: "Segoe UI" },
 }).render().asPng();
+// A 256-colour PNG looks the same here at a quarter of the size. Some chat apps skip previews over 300 KB.
+const png = await sharp(full).png({ palette: true, quality: 95, effort: 10, dither: 0.6 }).toBuffer();
 writeFileSync(here("../public/og.png"), png);
 console.log(`og.png: ${W}×${H}, ${Math.round(png.length / 1024)} KB · Lagos–Paris ${fmt(lagosParis)}, Lagos–Rio ${fmt(lagosRio)}`);

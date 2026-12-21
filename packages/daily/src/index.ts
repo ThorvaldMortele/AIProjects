@@ -9,8 +9,10 @@ export * from "./api";
 export * from "./config";
 export * from "./day";
 export * from "./id";
+export * from "./more";
 export * from "./rng";
 export * from "./share";
+export * from "./source";
 export * from "./storage";
 export * from "./streak";
 
@@ -37,6 +39,11 @@ export interface Daily {
   streak(): StreakState;
   /** Today's saved result, if the player already finished. */
   result<T>(): T | null;
+  /**
+   * Call on the player's first real move. With "play" and "finish" it shows in /stats whether people
+   * leave on the first screen or partway through. Safe to call on every move: it is sent once.
+   */
+  start(): void;
   /** Call once when today's run ends: saves the result, counts the streak, pings the API. */
   finish<T>(result: T): StreakState;
   submit(score: number, options?: SubmitOptions): Promise<boolean>;
@@ -59,6 +66,7 @@ export function setup(options: SetupOptions): Daily {
   configureApi({ apiUrl: options.apiUrl ?? config.apiUrl, game });
   // Every call below names its own game, so a second setup() (e.g. a hard mode) can't redirect this one.
   void ping("play", day, game);
+  let started = false;
 
   return {
     game,
@@ -68,6 +76,11 @@ export function setup(options: SetupOptions): Daily {
     playedToday: () => hasPlayedToday(game, day),
     streak: () => getStreak(game, day),
     result: <T>() => loadResult<T>(game, day),
+    start() {
+      if (started) return;
+      started = true;
+      void ping("start", day, game);
+    },
     finish<T>(result: T) {
       saveResult(game, day, result);
       const streak = recordPlay(game, day);

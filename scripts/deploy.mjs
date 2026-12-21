@@ -12,7 +12,7 @@
  *   api/**                          -> migrate the D1 database, then deploy the api Worker
  *   games/<slug>/**                 -> build and deploy that release
  *   hub/**                          -> build and deploy the hub
- *   packages/**, ship.config.json,
+ *   packages/**, ship.config.json, hub/src/releases.json (games suggest each other from it),
  *   package*.json, tsconfig.base.json -> rebuild and deploy every release and the hub
  */
 import { execFileSync, execSync } from "node:child_process";
@@ -59,7 +59,7 @@ if (!all) {
     console.log(`No usable base commit (${since}); deploying everything.`);
     all = true;
   } else {
-    const shared = /^(packages\/|ship\.config\.json$|package(-lock)?\.json$|tsconfig\.base\.json$)/;
+    const shared = /^(packages\/|ship\.config\.json$|hub\/src\/releases\.json$|package(-lock)?\.json$|tsconfig\.base\.json$)/;
     for (const file of files) {
       if (shared.test(file)) frontends.forEach((t) => targets.add(t));
       else if (file.startsWith("api/")) targets.add("api");

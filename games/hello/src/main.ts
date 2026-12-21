@@ -6,7 +6,7 @@
  */
 import "@ship/daily/theme.css";
 import "./style.css";
-import { config, setup } from "@ship/daily";
+import { config, moreGamesCard, setup } from "@ship/daily";
 
 const TITLE = "Hello";
 const PITCH = "Guess today's number from 1 to 100 in seven tries. Pipeline test.";
@@ -52,7 +52,8 @@ function resultView(): string {
     <div class="row">
       <button id="share">Share result</button>
     </div>
-    <p class="muted">Next puzzle in <span id="countdown">${daily.countdown()}</span></p>`;
+    <p class="muted">Next puzzle in <span id="countdown">${daily.countdown()}</span></p>
+    ${moreGamesCard("hello", "While you wait")}`;
 }
 
 function onFinish(): void {
@@ -94,6 +95,7 @@ function render(): void {
       toast("Pick a new number from 1 to 100");
       return;
     }
+    daily.start();
     guesses = [...guesses, n];
     if (over()) onFinish();
     render();

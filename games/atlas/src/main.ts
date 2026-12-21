@@ -14,7 +14,7 @@
 import "@ship/daily/theme.css";
 import "@fontsource-variable/rubik/wght.css";
 import "./style.css";
-import { config, ping, setup, share, shareText, type Board } from "@ship/daily";
+import { config, embedded, moreGamesCard, ping, setup, share, shareText, type Board } from "@ship/daily";
 import {
   ALL, BOON, BOSS, CN, CONT_KEYS, CONTRACT, EXP, HAZ, PCS, PER, RAR, RNAME, ROUTES, STAT_KEYS, STATS, TUT,
   cc, fmt, short, type BoonKey, type BossKey, type Cont, type Country, type HazKey, type Lesson, type PcKey, type RouteKey, type Stat,
@@ -24,13 +24,7 @@ import { adj, has, matches, subsets } from "./rules";
 const TITLE = "Statlas";
 const GAME = "atlas";
 /** True inside another page's frame (the itch.io build): links to other sites open in a new tab. */
-const EMBEDDED = (() => {
-  try {
-    return window.top !== window.self;
-  } catch {
-    return true;
-  }
-})();
+const EMBEDDED = embedded();
 /** The game's home: share links point here, wherever the page was opened (see also index.html). */
 const SITE = "https://playstatlas.com";
 
@@ -535,11 +529,13 @@ function toast(t: string): void {
   draw();
 }
 function startRun(): void {
+  daily.start();
   S = fresh();
   resetRunEnd();
   newRound();
 }
 function startTut(i: number): void {
+  daily.start();
   S = fresh();
   S.tut = i;
   S.learner = !!TUT[i]!.learn || prefLearn;
@@ -623,7 +619,7 @@ function vTitle(): string {
  <div class="fan">${fan}</div>
  <div class="menu"><button class="btn hot big2" data-a="start">Start a run</button><button class="btn gold big2" data-a="tut">Tutorial</button><button class="btn ghost" data-a="help">How to play</button><button class="btn ghost" data-a="credits">Credits</button></div>
  <label class="tog" style="justify-content:center;margin-top:10px"><input type="checkbox" id="learner0" data-a="learn" ${S.learner ? "checked" : ""}> Learner mode (show every rank)</label>
- <p class="note">Mockup. Ranks use Our World in Data and REST Countries figures; a few small states use estimates. See Credits for licences.</p>
+ <p class="note">Ranks use Our World in Data and REST Countries figures; a few small states use estimates. See Credits for licences.</p>
  <p class="note"><a class="more" href="${esc(config.hubUrl)}"${EMBEDDED ? ' target="_blank" rel="noopener"' : ""}>More from ${esc(config.name)}</a></p></div>`;
 }
 function vBlind(): string {
@@ -730,7 +726,7 @@ function vEnd(win: boolean): string {
  <p class="tag">${win ? "You crossed all three expeditions." : S.why}</p>
  <div class="payout"><span>Rounds cleared ${S.cleared}</span><span>Wombo combos ${S.combos}</span><span>Closest finish ${S.best.d === null ? "none" : S.best.d + " under"}</span><span>Ranks revealed ${Object.keys(S.rev).length}</span></div>
  <div class="menu" style="margin-top:20px"><button class="btn hot big2" data-a="start">New run</button><button class="btn gold" data-a="share">Share run</button><button class="btn ghost" data-a="title">Main menu</button></div>
- ${boardView()}</div>`;
+ ${boardView()}${moreGamesCard(GAME)}</div>`;
 }
 function vModal(): string {
   if (!S.modal) return "";

@@ -55,6 +55,10 @@ You need Node 22 or later and a free Cloudflare account.
 | `node scripts/deploy.mjs --dry-run` | Show what a push would deploy |
 | `node scripts/deploy.mjs --all` | Deploy everything by hand |
 
-## Day-7 check
+## Stats
 
-`GET <apiUrl>/stats?game=<slug>&from=<public post day>` shows players per day and whether at least 20% of first-three-day players came back within the following week.
+`GET <apiUrl>/stats?game=<slug>&from=<public post day>` shows:
+
+- **Per day:** how many players opened the game, started a run and finished one.
+- **Sources:** where players' first visits came from. Tag the links you post with `?ref=`, for example `https://flightdle.com/?ref=reddit-webgames`; untagged links count under the site they were on, or `direct`.
+- **Day-7 check:** whether at least 20% of first-three-day players came back within the following week.

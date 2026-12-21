@@ -1,10 +1,10 @@
 /**
  * Shared API for every release.
  *
- *   POST /play     { game, day, player, event? }               -> 204
+ *   POST /play     { game, day, player, event?, ref? }         -> 204
  *   POST /submit   { game, day, player, score, name?, data? }  -> 204
  *   GET  /board    ?game&day&order=desc|asc&limit=10&player[&dist=1] -> { day, top, total, rank[, dist] }
- *   GET  /stats    ?game[&from=YYYY-MM-DD]                      -> daily players + day-7 retention
+ *   GET  /stats    ?game[&from=YYYY-MM-DD]                      -> daily players, where they came from, day-7 retention
  *   GET  /geoguessr/team ?a=<userId>[&b=<userId>]               -> ranked team duels snapshot (private overlay only)
  *   GET  /geoguessr/solo ?a=<userId>                            -> ranked solo duels snapshot, same shape (private overlay only)
  *
@@ -30,8 +30,11 @@ const GAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const PLAYER = /^[A-Za-z0-9-]{8,64}$/;
 const EVENT = /^[a-z][a-z0-9_-]{0,23}$/;
+const REF = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const MAX_BODY = 4096;
 const MAX_DATA = 2048;
+/** Most sources /stats returns. */
+const MAX_SOURCES = 50;
 /** Most distinct scores /board?dist=1 returns. */
 const MAX_DIST = 500;
 const GEO_USER = /^[0-9a-f]{24}$/;
@@ -88,11 +91,13 @@ async function play(request: Request, env: Env): Promise<Response> {
   const day = checkDay(need(body.day, DAY, "day"));
   const player = need(body.player, PLAYER, "player");
   const event = body.event === undefined ? "play" : need(body.event, EVENT, "event");
+  // Nice to have: an odd source must never cost us the play itself.
+  const ref = event === "play" && typeof body.ref === "string" && REF.test(body.ref) ? body.ref : null;
 
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO plays (game, day, player, event, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+    "INSERT OR IGNORE INTO plays (game, day, player, event, created_at, ref) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
   )
-    .bind(game, day, player, event, Date.now())
+    .bind(game, day, player, event, Date.now(), ref)
     .run();
   return empty();
 }
@@ -198,20 +203,25 @@ async function board(url: URL, env: Env): Promise<Response> {
 }
 
 /**
- * Players per day, plus the day-7 check from the weekend plan:
+ * Players per day (opened, started, finished), where new players came from, and the day-7 check
+ * from the weekend plan:
  * of the players who first played in the first three days (from `from`,
  * default the first day with any play), how many came back on a later
  * day within the following week.
+ *
+ * A player counts under the source of their first visit ever, so coming back directly doesn't
+ * hide the post that brought them. With `from`, only players whose first visit was that day or later.
  */
 async function stats(url: URL, env: Env): Promise<Response> {
   const game = need(url.searchParams.get("game"), GAME, "game");
   const fromParam = url.searchParams.get("from");
   const from = fromParam === null ? null : need(fromParam, DAY, "from");
 
-  const [daysRes, retentionRes] = await env.DB.batch([
+  const [daysRes, retentionRes, sourcesRes] = await env.DB.batch([
     env.DB.prepare(
       `SELECT day,
               COUNT(DISTINCT player) AS players,
+              COUNT(DISTINCT CASE WHEN event = 'start' THEN player END) AS starters,
               COUNT(DISTINCT CASE WHEN event = 'finish' THEN player END) AS finishers
        FROM plays WHERE game = ?1 GROUP BY day ORDER BY day`,
     ).bind(game),
@@ -232,6 +242,20 @@ async function stats(url: URL, env: Env): Promise<Response> {
                    AND p.day > c.first_day AND p.day <= date(start.d, '+9 days')
               )) AS returned`,
     ).bind(game, from),
+    env.DB.prepare(
+      `WITH visits AS (
+         SELECT player, day, ref, ROW_NUMBER() OVER (PARTITION BY player ORDER BY day, created_at) AS n
+         FROM plays WHERE game = ?1 AND event = 'play'
+       ),
+       did AS (
+         SELECT player, MAX(event = 'start') AS started, MAX(event = 'finish') AS finished
+         FROM plays WHERE game = ?1 GROUP BY player
+       )
+       SELECT v.ref AS source, COUNT(*) AS players, SUM(d.started) AS starters, SUM(d.finished) AS finishers
+       FROM visits v JOIN did d ON d.player = v.player
+       WHERE v.n = 1 AND v.ref IS NOT NULL AND (?2 IS NULL OR v.day >= ?2)
+       GROUP BY v.ref ORDER BY players DESC, source LIMIT ${MAX_SOURCES}`,
+    ).bind(game, from),
   ]);
 
   const days = daysRes?.results ?? [];
@@ -245,6 +269,7 @@ async function stats(url: URL, env: Env): Promise<Response> {
   return json({
     game,
     days,
+    sources: sourcesRes?.results ?? [],
     retention: {
       start: r.start,
       cohort: r.cohort,

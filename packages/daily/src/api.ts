@@ -1,5 +1,6 @@
 import { dayKey, type DayKey } from "./day";
 import { playerId } from "./id";
+import { visitSource } from "./source";
 
 /**
  * Calls to the shared api Worker. Every function here is safe to call
@@ -42,12 +43,14 @@ async function post(path: string, body: Record<string, unknown>, game?: string):
 }
 
 /**
- * Record that this player opened or finished the game today. Feeds the day-7 retention check.
+ * Record that this player opened, started or finished the game today. Feeds the day-7 retention check.
+ * "play" also says where the visit came from (see source.ts).
  * `game` overrides the configured one: a release with two modes runs two games.
  */
-export function ping(event: "play" | "finish" | (string & {}) = "play", day: DayKey = dayKey(), game?: string): Promise<void> {
+export function ping(event: "play" | "start" | "finish" | (string & {}) = "play", day: DayKey = dayKey(), game?: string): Promise<void> {
   try {
-    return post("/play", { day, event }, game).then(
+    const source = event === "play" ? { ref: visitSource() } : {};
+    return post("/play", { day, event, ...source }, game).then(
       () => undefined,
       () => undefined,
     );

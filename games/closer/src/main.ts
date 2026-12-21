@@ -10,7 +10,7 @@
  */
 import "@ship/daily/theme.css";
 import "./style.css";
-import { config, createRng, readJson, setup, writeJson, type Daily } from "@ship/daily";
+import { config, createRng, moreGamesCard, readJson, setup, writeJson, type Daily } from "@ship/daily";
 import { CITIES, type City } from "./cities";
 import { LANDMARKS } from "./landmarks";
 import { generateChain, LIMITS, MAX_QUESTIONS, type Mode, type Question } from "./chain";
@@ -334,7 +334,8 @@ function overView(r: Run): string {
     ${routeMap(r)}
     ${practice ? "" : `<p class="grid" aria-label="Your answers">${grid(r)}</p>`}
     <div class="row">${buttons}</div>
-    ${practice ? "" : `<p class="next muted">Next departure in <span id="countdown">${daily.countdown()}</span></p>`}`;
+    ${practice ? "" : `<p class="next muted">Next departure in <span id="countdown">${daily.countdown()}</span></p>`}
+    ${moreGamesCard("closer", practice ? "Play next" : "While you wait")}`;
 }
 
 /** A made-up flight number for the ticket: the same for a route every time, and cosmetic only. */
@@ -375,6 +376,7 @@ function pick(k: Pick): void {
   // Save straight away, so a reload can't undo a wrong answer.
   if (r.kind === "daily") {
     const t = today(r.mode);
+    t.daily.start();
     writeJson(t.progressKey, r.picks);
     if (over(r)) onFinish(t);
   }

@@ -4,7 +4,7 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "404-page"
   }
   // Once you have a domain, the hub takes the root:
   // "routes": [{ "pattern": "yourdomain.com", "custom_domain": true }]

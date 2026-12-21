@@ -5,7 +5,7 @@
     "pitch": "Guess today's number from 1 to 100 in seven tries. Pipeline test.",
     "kind": "game",
     "launched": "2026-12-18",
-    "listed": true
+    "listed": false
   },
   {
     "slug": "geoguessr-overlay",
@@ -23,7 +23,8 @@
     "kind": "game",
     "launched": "2026-12-19",
     "listed": true,
-    "url": "https://flightdle.com"
+    "url": "https://flightdle.com",
+    "next": ["atlas"]
   },
   {
     "slug": "atlas",
@@ -32,7 +33,8 @@
     "kind": "game",
     "launched": "2026-12-19",
     "listed": true,
-    "url": "https://playstatlas.com"
+    "url": "https://playstatlas.com",
+    "next": ["closer"]
   },
   {
     "slug": "shrinkray",
@@ -50,6 +52,7 @@
     "kind": "game",
     "launched": "2026-12-20",
     "listed": true,
-    "url": "https://playvisaversa.com"
+    "url": "https://playvisaversa.com",
+    "desktopOnly": true
   }
 ]

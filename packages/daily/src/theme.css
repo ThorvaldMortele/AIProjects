@@ -148,3 +148,47 @@ input {
   border-radius: 999px;
   font-size: 0.9rem;
 }
+
+/* The "play next" card on finish screens: moreGamesCard() in src/more.ts. */
+.more-games {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: var(--gap);
+  padding-top: var(--gap);
+  border-top: 1px solid var(--border);
+}
+
+.more-games-title {
+  font-weight: 650;
+}
+
+.more-game {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.more-game strong::after {
+  content: " →";
+  color: var(--accent);
+}
+
+.more-game span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.more-game:hover,
+.more-game:focus-visible {
+  border-color: var(--accent);
+}
