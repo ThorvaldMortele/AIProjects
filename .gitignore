@@ -1,7 +1,9 @@
 node_modules/
 dist/
 dist-itch/
+dist-crazygames/
 *-itch.zip
+*-crazygames.zip
 .wrangler/
 .dev.vars
 .env

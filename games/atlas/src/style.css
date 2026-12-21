@@ -239,3 +239,196 @@ p{margin:1em 0}
 .more-game strong::after{color:var(--gold)}
 .more-game span{color:var(--mute);font-size:15px}
 .more-game:hover,.more-game:focus-visible{background:#ffffff24}
+
+/* ---- CrazyGames build only (html.cg, see vite.config.ts) ----
+ * Their frames are wide and low (800×450 up to 1920×1080), so a round has to fit without scrolling:
+ * the side panel scrolls on its own if it must, the table shrinks, hand and buttons stay in view.
+ * Text stays 11 px or bigger, which they check at 800×450. Phones play in landscape there (set in
+ * their developer portal); tablets can also hold it upright, with the side panel on top.
+ */
+.cg body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cg #app{padding:max(12px,var(--safe-area-inset-top,0px)) max(16px,var(--safe-area-inset-right,0px)) max(16px,var(--safe-area-inset-bottom,0px)) max(16px,var(--safe-area-inset-left,0px))}
+@media (min-width:560px) and (orientation:landscape),(min-width:500px) and (orientation:portrait){
+.cg #app:has(>.game){height:100vh;height:100dvh;display:flex;flex-direction:column;padding-bottom:max(12px,var(--safe-area-inset-bottom,0px))}
+.cg .hud{flex-wrap:nowrap;flex:none;padding:0 0 10px;white-space:nowrap}
+.cg .hud .where{flex:1;overflow:hidden;text-overflow:ellipsis}
+.cg .hud .sp{display:none}
+.cg .hud>:not(.where){flex:none}
+.cg .game{flex:1;min-height:0;grid-template-columns:clamp(200px,28vw,310px) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.cg .side{overflow-y:auto;scrollbar-width:thin}
+.cg .side>*{flex:none}
+.cg .tablearea{min-height:0}
+.cg .tablearea>*{flex:none}
+.cg .tablearea>.route{flex:1 1 0;min-height:0;flex-wrap:nowrap;padding:8px}
+.cg .ptsbig.tick{animation-name:tick}
+.cg .card{height:322px}
+.cg .card .nm{flex:none}
+.cg .hand .card{container-type:inline-size}
+.cg .card .foot{font-size:12px;padding:5px 7px 7px}
+.cg .fan{height:322px;margin-bottom:46px}
+.cg .route .card{max-height:100%}
+.cg .hand{flex-wrap:nowrap;justify-content:safe center;gap:clamp(6px,1vw,14px);min-height:0;padding:22px 4px 8px;margin:-8px 0;overflow-x:auto;scrollbar-width:thin}
+.cg .hand .card,.cg .route .card{flex:1 1 0;min-width:104px;max-width:172px;width:auto}
+.cg .tablearea:has(.route .card) :is(.coach,.pcs){display:none}
+.cg .pcs{flex-wrap:nowrap}
+.cg .pcs .lbl{display:none}
+.cg .center{margin:0 auto}
+.cg #app:has(.hero){min-height:100vh;min-height:100dvh;display:grid;align-content:center}
+}
+@keyframes tick{40%{transform:scale(1.05)}
+}
+/* Six or seven cards in hand: room for names like Saint Vincent and the Grenadines. */
+@container (max-width:130px){
+.cg .card .nm{font-size:13px;line-height:1.05;min-height:32px;padding:5px 8px 2px}
+.cg .card .seal small{display:none}
+}
+@media (min-width:500px) and (orientation:portrait){
+.cg .game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.cg .side{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+.cg .side>.panel:first-child{grid-row:1/9}
+.cg .hud .tog,.cg .side .post{display:none}
+}
+/* Low frames: smaller type, and cards without the three other stats. */
+@media (min-width:560px) and (orientation:landscape) and (max-height:899px),(min-width:500px) and (orientation:portrait) and (max-width:999px){
+.cg #app{padding-top:max(8px,var(--safe-area-inset-top,0px))}
+.cg #app:has(>.game){padding-bottom:max(8px,var(--safe-area-inset-bottom,0px))}
+.cg .hud{padding-bottom:8px;gap:10px}
+.cg .card,.cg .fan{height:308px}
+.cg .icon{width:44px;height:44px}
+.cg .btn{min-height:44px;padding:8px 16px;box-shadow:0 3px 0 #0006}
+.cg .btn.ghost{box-shadow:none}
+.cg .btn.big2{font-size:17px;padding:8px 24px}
+.cg .game{gap:12px}
+.cg .side,.cg .tablearea{gap:8px}
+.cg .panel{padding:10px 12px;border-radius:16px}
+.cg .side .lbl{font-size:12px;line-height:1.3}
+.cg .statname{font-size:20px}
+.cg .prog{margin-top:2px}
+.cg .prog .nums b{font-size:24px}
+.cg .prog .nums span{font-size:15px}
+.cg .prog .nums em{font-size:12px}
+.cg .bar{height:10px;margin-top:4px}
+.cg .reqs{margin-top:8px;gap:4px}
+.cg .reqs li{padding:5px 8px;font-size:14px;border-radius:10px}
+.cg .reqs .rt{line-height:1.2}
+.cg .reqs li .ck{width:18px;height:18px;font-size:11px}
+.cg .reqs small{font-size:11px}
+.cg .side .counts{order:1}
+.cg .side .mods{order:2;gap:8px}
+.cg .side .post{order:3}
+.cg .mod{padding:6px 8px;font-size:12px;line-height:1.3;border-radius:12px}
+.cg .mod b{font-size:13px;margin:0}
+.cg .calc .rname{font-size:16px;min-height:0}
+.cg .ptsbig{font-size:24px;padding:2px;margin-top:4px;border-radius:10px}
+.cg .side .lines{font-size:12px;margin-top:4px}
+.cg .counts{gap:8px}
+.cg .counts div{padding:4px 8px;font-size:12px;border-radius:10px}
+.cg .counts .big{display:inline;font-size:18px;margin-right:5px}
+.cg .post{gap:10px}
+.cg .post .mini{width:54px;height:auto;border-width:2px}
+.cg .post .mini .flag{height:26px!important}
+.cg .post .mini small{padding:2px}
+.cg .coach{padding:10px 14px;border-radius:14px;box-shadow:0 4px 0 #0004;font-size:14px;line-height:1.35}
+.cg .coach h3{font-size:16px;margin-bottom:2px}
+.cg .coach .step{display:none}
+.cg .pc{padding:5px 10px;font-size:12px;line-height:1.25;flex:0 1 250px}
+.cg .pc b{font-size:13px}
+.cg .hint,.cg .route .card .foot{display:none}
+.cg .hand{padding-top:18px}
+.cg .card.sel{transform:translateY(-12px)}
+.cg .hero{padding-top:0}
+.cg .hero h1{font-size:52px!important}
+.cg .hero .tag{font-size:15px;margin:4px auto 10px}
+.cg .center>h2{font-size:26px!important}
+.cg .center .note{margin-top:4px}
+.cg .blinds{margin:10px 0;gap:10px}
+.cg .blind{padding:10px 12px;gap:5px}
+.cg .blind .big{font-size:26px}
+.cg .shopgrid{margin:10px 0;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.cg .item{padding:10px 12px;gap:4px;border-radius:14px;box-shadow:0 4px 0 #0006}
+.cg .item h3{font-size:17px}
+.cg .item p{font-size:14px;line-height:1.3}
+.cg .payout{padding:6px 14px;margin-top:4px}
+.cg .center>.lbl{margin:6px 0;font-size:13px!important}
+}
+@media (min-width:560px) and (orientation:landscape) and (max-height:699px),(min-width:500px) and (orientation:portrait) and (max-width:999px){
+.cg .card{height:clamp(184px,calc(50vh - 80px),220px)}
+.cg .tablearea>.route{padding:2px 8px}
+.cg .route .card .nm{min-height:26px}
+.cg .card ul{display:none}
+.cg .card:has(.s2) ul{display:flex;flex:none;margin:4px 0 0}
+.cg .card li:not(.s2),.cg .card .s2 i,.cg .card:has(.s2) .seal em{display:none}
+.cg .card li.s2{grid-template-columns:auto 1fr;padding:0 2px}
+.cg .card .top{padding:5px 7px}
+.cg .card .flag{width:42px;height:28px}
+.cg .card .ct{font-size:11px;line-height:1.1}
+.cg .card .nm{font-size:14px;padding:4px 8px 2px;min-height:36px;flex:1 0 auto}
+.cg .card .seal{margin:0 7px;padding:2px 4px}
+.cg .card .seal b{font-size:27px;line-height:1}
+.cg .card .seal em{font-size:11px}
+.cg .card .seal small{display:none}
+.cg .card .foot{font-size:11px;padding:4px 8px 5px;margin-top:5px;line-height:1.15;min-height:36px;display:flex;align-items:center}
+.cg .fan{height:186px;margin:6px 0 42px}
+.cg .fan .card{height:186px;width:140px}
+}
+/* Their smallest frames (462 and 510 high, 450 on phones): the side panel in one view. */
+@media (min-width:560px) and (orientation:landscape) and (max-height:560px){
+.cg .side,.cg .tablearea{gap:6px}
+.cg .hand .card{min-width:96px}
+.cg .card .top{padding:5px;gap:4px}
+.cg .card .flag{width:36px;height:25px}
+.cg .card{height:190px}
+.cg .card .nm{font-size:13px;line-height:1.05}
+.cg .card .seal{margin:0 5px}
+.cg .card .seal b{font-size:23px}
+.cg .card .foot{padding:4px 6px}
+.cg .route .card .seal em{display:none}
+.cg .center>.rarrow,.cg .payout+.lbl{display:none}
+.cg .center>h2{margin-top:6px!important}
+.cg .item{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:space-between;align-items:center;gap:4px 10px}
+.cg .item h3{font-size:16px;order:-1;grid-column:1/-1}
+.cg .item .rar{order:-2;grid-column:1/-1;justify-self:start;font-size:11px}
+.cg .item p{grid-column:1/-1}
+.cg .center>.lbl{margin:4px 0}
+.cg .hero .note{margin:0}
+.cg #app{padding-bottom:max(8px,var(--safe-area-inset-bottom,0px))}
+.cg .side .panel>.lbl:first-child{display:none}
+.cg .panel{padding:8px 12px}
+.cg .reqs li{padding:4px 8px}
+.cg .reqs .rt{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
+.cg .calc:has(.ptsbig){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center}
+.cg .calc .ptsbig{grid-column:2;grid-row:1/3;margin:0;min-width:58px;padding:2px 10px}
+.cg .calc .lines{grid-column:1/-1}
+.cg .counts div{padding:2px 8px}
+.cg .post{padding:6px 10px}
+.cg .post .lbl{line-height:1.2}
+.cg .hero h1{font-size:44px!important}
+.cg .hero .tag{max-width:none;font-size:14px;margin:2px auto 6px}
+.cg .hero .tog{margin-top:4px!important}
+}
+/* Narrow frames: tighter buttons, so they stay on one row. */
+@media (min-width:560px) and (orientation:landscape) and (max-width:759px),(min-width:500px) and (orientation:portrait) and (max-width:999px){
+.cg #app{padding-left:max(10px,var(--safe-area-inset-left,0px));padding-right:max(10px,var(--safe-area-inset-right,0px))}
+.cg .hud .tog{display:none}
+.cg .actions{gap:6px}
+.cg .actions .btn{font-size:15px;padding:8px 12px}
+.cg .blinds{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cg .fan .card{width:118px}
+}
+/* Phones on their side: played cards show just the name and rank. */
+@media (min-width:560px) and (orientation:landscape) and (max-height:430px){
+.cg .hud{padding-bottom:4px}
+.cg .card{height:174px}
+.cg .card .nm{min-height:26px}
+.cg .card .foot{padding:3px 6px}
+.cg .route .card .top,.cg .coach h3,.cg .fan,.cg .tablearea:has(.coach) .route:not(:has(.card)){display:none}
+.cg .coach{padding:8px 12px;font-size:13px;line-height:1.3}
+.cg .blind{gap:2px;padding:8px 10px}
+.cg .blinds{margin:6px 0;display:flex}
+.cg .blind{flex:1 1 0;min-width:0}
+.cg .blind.now{flex-grow:2}
+}
+/* The globe on the menu needs a tall window. */
+@media (max-height:799px){
+.cg .hero .mark{display:none}
+}

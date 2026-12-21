@@ -19,17 +19,22 @@ import {
   ALL, BOON, BOSS, CN, CONT_KEYS, CONTRACT, EXP, HAZ, PCS, PER, RAR, RNAME, ROUTES, STAT_KEYS, STATS, TUT,
   cc, fmt, short, type BoonKey, type BossKey, type Cont, type Country, type HazKey, type Lesson, type PcKey, type RouteKey, type Stat,
 } from "./data";
+import { CG, mutedBySite, runWon, setPlaying, startSdk } from "./crazygames";
 import { adj, has, matches, subsets } from "./rules";
 
 const TITLE = "Statlas";
 const GAME = "atlas";
 /** True inside another page's frame (the itch.io build): links to other sites open in a new tab. */
 const EMBEDDED = embedded();
-/** The game's home: share links point here, wherever the page was opened (see also index.html). */
-const SITE = "https://playstatlas.com";
+/**
+ * The game's home: share links point here, wherever the page was opened (see also index.html).
+ * Not on CrazyGames: they don't allow links to a playable version elsewhere.
+ */
+const SITE = CG ? "" : "https://playstatlas.com";
 
-// Sends a "play" ping. Never blocks, works offline.
-const daily = setup({ game: GAME, title: TITLE, launch: "2026-12-19", url: SITE });
+// Sends a "play" ping. Never blocks, works offline. The CrazyGames build is always offline: it then
+// stores and sends no player id, so it needs no privacy notice there. Their dashboard has the numbers.
+const daily = setup({ game: GAME, title: TITLE, launch: "2026-12-19", url: SITE, apiUrl: CG ? "" : undefined });
 
 // ---------------------------------------------------------------- GAME
 type Phase = "title" | "blind" | "play" | "scoring" | "shop" | "lesson" | "over" | "win";
@@ -92,11 +97,23 @@ interface State {
 }
 
 let muted = false,
-  prefLearn = false;
+  prefLearn = false,
+  newcomer = CG;
 try {
   muted = localStorage.getItem("atlas-mute") === "1";
+  if (localStorage.getItem("atlas-tut")) newcomer = false;
 } catch {
   /* storage blocked */
+}
+/** The player finished a lesson, left the tutorial or started a run: from now on, open on the menu. */
+function notNew(): void {
+  if (!newcomer) return;
+  newcomer = false;
+  try {
+    localStorage.setItem("atlas-tut", "1");
+  } catch {
+    /* storage blocked */
+  }
 }
 const fresh = (): State => ({
   ph: "title", learner: prefLearn, ante: 0, rd: 0, money: 4, rev: {}, seen: {}, post: null, draw: [], hand: [], sel: [], played: [],
@@ -170,19 +187,22 @@ const detourCost = () => {
   const o = S.req.find((r) => !r.done);
   return o ? (S.pardon ? 0 : 30 * ROUTES[o.k][1] * (S.detours + 1)) : 0;
 };
-const canDetour = () => show("detour") && S.req.some((r) => !r.done) && S.total + detourCost() <= S.barrier;
+/** One Detour per round, unless a Pardon pays for another. */
+const canDetour = () => show("detour") && (!S.detRound || S.pardon) && S.req.some((r) => !r.done) && S.total + detourCost() <= S.barrier;
 function canContinue(): boolean {
   if (subsets(S.hand).some((s) => matchSet(s.map(cc)).length)) return true;
   if (S.disc > 0 && S.draw.length) return true;
   if (canDetour()) return true;
-  if (S.pcs.some((id) => ["visa", "second", "pardon", "passport", "golden"].includes(id))) return true;
+  if (S.pcs.some((id) => ["visa", "second", "pardon", "golden"].includes(id))) return true;
+  // A higher barrier only helps when it makes a Detour affordable.
+  if (!S.detRound && S.pcs.includes("passport")) return true;
   return false;
 }
 
 // ---------- sound and effects ----------
 let AC: AudioContext | null = null;
 function snd(type: string, step = 0): void {
-  if (muted) return;
+  if (muted || mutedBySite()) return;
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     AC = AC || new Ctx();
@@ -421,6 +441,7 @@ function endCheck(): void {
       snd("good");
       confetti();
       S.ph = "lesson";
+      notNew();
       return draw();
     }
     const left = S.barrier - S.total,
@@ -522,6 +543,7 @@ function usePc(n: number): void {
   S.pcs.splice(n, 1);
   snd("coin");
   if (S.modal === "lock" && canContinue()) S.modal = null;
+  else if (S.ph === "play" && !canContinue()) S.modal = "lock"; // the postcard didn't help
   draw();
 }
 function toast(t: string): void {
@@ -530,6 +552,7 @@ function toast(t: string): void {
 }
 function startRun(): void {
   daily.start();
+  notNew();
   S = fresh();
   resetRunEnd();
   newRound();
@@ -561,7 +584,7 @@ function card(iso: string, cls = "", i?: number, delay?: number): string {
     .map((s) => {
       const v = shown(iso, s);
       const rr = rank(x, s);
-      return `<li><span>${short[s]}</span><i style="--w:${v ? Math.round(((198 - rr) / 197) * 100) : 0}%"></i><b>${v ? "#" + rr : "?"}</b></li>`;
+      return `<li${s === S.stat2 ? ' class="s2"' : ""}><span>${short[s]}</span><i style="--w:${v ? Math.round(((198 - rr) / 197) * 100) : 0}%"></i><b>${v ? "#" + rr : "?"}</b></li>`;
     })
     .join("");
   const fr = S.fresh.includes(iso);
@@ -620,7 +643,7 @@ function vTitle(): string {
  <div class="menu"><button class="btn hot big2" data-a="start">Start a run</button><button class="btn gold big2" data-a="tut">Tutorial</button><button class="btn ghost" data-a="help">How to play</button><button class="btn ghost" data-a="credits">Credits</button></div>
  <label class="tog" style="justify-content:center;margin-top:10px"><input type="checkbox" id="learner0" data-a="learn" ${S.learner ? "checked" : ""}> Learner mode (show every rank)</label>
  <p class="note">Ranks use Our World in Data and REST Countries figures; a few small states use estimates. See Credits for licences.</p>
- <p class="note"><a class="more" href="${esc(config.hubUrl)}"${EMBEDDED ? ' target="_blank" rel="noopener"' : ""}>More from ${esc(config.name)}</a></p></div>`;
+ ${CG ? "" : `<p class="note"><a class="more" href="${esc(config.hubUrl)}"${EMBEDDED ? ' target="_blank" rel="noopener"' : ""}>More from ${esc(config.name)}</a></p>`}</div>`;
 }
 function vBlind(): string {
   const b = [0, 1, 2]
@@ -726,7 +749,7 @@ function vEnd(win: boolean): string {
  <p class="tag">${win ? "You crossed all three expeditions." : S.why}</p>
  <div class="payout"><span>Rounds cleared ${S.cleared}</span><span>Wombo combos ${S.combos}</span><span>Closest finish ${S.best.d === null ? "none" : S.best.d + " under"}</span><span>Ranks revealed ${Object.keys(S.rev).length}</span></div>
  <div class="menu" style="margin-top:20px"><button class="btn hot big2" data-a="start">New run</button><button class="btn gold" data-a="share">Share run</button><button class="btn ghost" data-a="title">Main menu</button></div>
- ${boardView()}${moreGamesCard(GAME)}</div>`;
+ ${boardView()}${CG ? "" : moreGamesCard(GAME)}</div>`;
 }
 function vModal(): string {
   if (!S.modal) return "";
@@ -764,9 +787,13 @@ const app = document.getElementById("app")!;
 let tt: number | undefined;
 function draw(): void {
   if ((S.ph === "over" || S.ph === "win") && S.tut == null) onRunEnd();
+  setPlaying((S.ph === "play" || S.ph === "scoring") && !S.modal);
   const v =
     S.ph === "title" ? vTitle() : S.ph === "blind" ? vBlind() : S.ph === "shop" ? vShop() : S.ph === "lesson" ? vLesson() : S.ph === "over" ? vEnd(false) : S.ph === "win" ? vEnd(true) : vPlay();
+  // Each draw replaces the page: keep where the player scrolled the hand and side panel (narrow frames).
+  const at = [".hand", ".side"].map((q) => app.querySelector(q)).map((e) => [e?.scrollLeft ?? 0, e?.scrollTop ?? 0] as const);
   app.innerHTML = v + vModal() + (S.toast ? `<div class="toast" role="status">${S.toast}</div>` : "");
+  [".hand", ".side"].forEach((q, n) => app.querySelector(q)?.scrollTo(...at[n]!));
   S.fresh = [];
   bumpMoney();
   if (S.toast) {
@@ -806,6 +833,7 @@ app.addEventListener("click", (e) => {
   else if (a === "endrun") {
     S.modal = null;
     if (T()) {
+      notNew();
       S = fresh();
     } else {
       S.ph = "over";
@@ -887,6 +915,7 @@ function resetRunEnd(): void {
 function onRunEnd(): void {
   if (runEnded) return;
   runEnded = true;
+  if (S.ph === "win") runWon();
   void ping("finish", daily.day, GAME);
   void daily.submit(S.cleared, { data: { combos: S.combos, detours: S.detours, closest: S.best.d } }).then(loadBoard);
 }
@@ -928,4 +957,7 @@ function esc(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+// CrazyGames wants new players to land in gameplay, not on a menu: open on the first lesson.
+if (newcomer) startTut(0);
 draw();
+void startSdk();
